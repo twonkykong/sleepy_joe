@@ -1,0 +1,97 @@
+using UnityEngine;
+using TMPro;
+using DG.Tweening;
+using Mirror;
+
+public class PlayerMessageDisplay : NetworkBehaviour
+{
+    [SerializeField] private AudioPlayer audioPlayer;
+
+    [Header("Texts")]
+    [SerializeField] private CanvasGroup infoGroup;
+    [SerializeField] private TMP_Text infoText;
+
+    [SerializeField] private CanvasGroup levelInfoGroup;
+    [SerializeField] private TMP_Text levelInfoText;
+
+    [SerializeField] private CanvasGroup warningGroup;
+    [SerializeField] private TMP_Text warningText;
+
+    [SerializeField] private CanvasGroup fullScreenGroup;
+    [SerializeField] private TMP_Text fullScreenText;
+
+    [Header("Durations")]
+    [SerializeField] private float infoDuration = 2f;
+    [SerializeField] private float levelInfoDuration = 3f;
+    [SerializeField] private float fullScreenDuration = 3f;
+
+    private Tween _tween;
+
+    private void HideAll()
+    {
+        infoGroup.gameObject.SetActive(false);
+        levelInfoGroup.gameObject.SetActive(false);
+        warningGroup.gameObject.SetActive(false);
+        fullScreenGroup.gameObject.SetActive(false);
+    }
+
+    [TargetRpc]
+    public void ShowInfo(string text)
+    {
+        Show(infoGroup, infoText, text, infoDuration, true);
+    }
+
+    [TargetRpc]
+    public void ShowLevelInfo(string text)
+    {
+        Show(levelInfoGroup, levelInfoText, text, levelInfoDuration, true);
+        audioPlayer.PlayLevelInfo();
+    }
+
+    [TargetRpc]
+    public void ShowWarning(string text)
+    {
+        Show(warningGroup, warningText, text, -1f, false);
+        audioPlayer.PlayWarning();
+    }
+
+    [TargetRpc]
+    public void ShowFullScreen(string text)
+    {
+        Show(fullScreenGroup, fullScreenText, text, fullScreenDuration, true);
+        audioPlayer.PlayBigText();
+    }
+
+    [TargetRpc]
+    public void HideWarning()
+    {
+        warningGroup.gameObject.SetActive(false);
+    }
+
+    private void Show(CanvasGroup group, TMP_Text textComp, string text, float duration, bool autoHide)
+    {
+        HideAll();
+
+        group.gameObject.SetActive(true);
+        textComp.text = text;
+
+        _tween?.Kill();
+
+        group.alpha = 0f;
+        group.transform.localScale = Vector3.one * 0.85f;
+
+        Sequence seq = DOTween.Sequence();
+
+        seq.Append(group.transform.DOScale(1.05f, 0.3f));
+        seq.Join(group.DOFade(1f, 0.3f));
+        seq.Append(group.transform.DOScale(1f, 0.1f));
+
+        if (autoHide)
+        {
+            _tween = DOVirtual.DelayedCall(duration, () =>
+            {
+                group.gameObject.SetActive(false);
+            });
+        }
+    }
+}
