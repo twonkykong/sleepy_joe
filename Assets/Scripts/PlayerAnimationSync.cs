@@ -31,27 +31,29 @@ public class PlayerAnimationSync : NetworkBehaviour
         isGrounded = grounded;
     }
 
+    [Command] public void CmdJump() { RpcJump(); }
+    [ClientRpc(includeOwner = false)] private void RpcJump() { if (_animator != null) _animator.SetTrigger("Jump"); }
     private void OnWalkChanged(float oldValue, float newValue)
     {
-        if (_animator == null) return;
+        if (_animator == null || isLocalPlayer) return;
         _animator.SetFloat("WalkSpeed", newValue);
     }
 
     private void OnCrouchChanged(float oldValue, float newValue)
     {
-        if (_animator == null) return;
+        if (_animator == null || isLocalPlayer) return;
         _animator.SetFloat("Crouch", newValue);
     }
 
     private void OnFallChanged(float oldValue, float newValue)
     {
-        if (_animator == null) return;
+        if (_animator == null || isLocalPlayer) return;
         _animator.SetFloat("FallSpeed", newValue);
     }
 
     private void OnGroundedChanged(bool oldValue, bool newValue)
     {
-        if (_animator == null) return;
+        if (_animator == null || isLocalPlayer) return;
         _animator.SetBool("IsGrounded", newValue);
     }
 }

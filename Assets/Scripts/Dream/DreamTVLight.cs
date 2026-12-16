@@ -1,16 +1,10 @@
 using Mirror;
 using UnityEngine;
-
 public class DreamTVLight : NetworkBehaviour
 {
     [SerializeField] private GameObject[] lights;
-
-    private int _lastMode;
-
-    [ClientRpc]
     public void SetLight(int mode)
     {
-        if (mode != 0) lights[_lastMode].SetActive(false);
-        if (mode != 4) lights[_lastMode].SetActive(true);
+        for(int i=0;i<lights.Length;i++) if(lights[i]!=null) lights[i].SetActive(mode!=4 && i==mode);
     }
 }

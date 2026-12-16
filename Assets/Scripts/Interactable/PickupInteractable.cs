@@ -42,6 +42,10 @@ public class PickupInteractable : InteractableObject
         _originalLayer = gameObject.layer;
     }
 
+    public override void OnStartClient()
+    {
+        if (!isServer) _rb.isKinematic = true;
+    }
     private void FixedUpdate()
     {
         if (!isServer)
@@ -101,7 +105,8 @@ public class PickupInteractable : InteractableObject
 
         transform.position = grabPosition;
 
-        netIdentity.AssignClientAuthority(player.connectionToClient);
+        _rb.useGravity = false;
+        _rb.constraints = RigidbodyConstraints.FreezeRotation;
 
         return true;
     }
@@ -127,7 +132,8 @@ public class PickupInteractable : InteractableObject
         _rb.velocity = Vector3.zero;
         _rb.angularVelocity = Vector3.zero;
 
-        netIdentity.RemoveClientAuthority();
+        _rb.useGravity = true;
+        _rb.constraints = RigidbodyConstraints.None;
     }
 
     public override void ServerInteract(NetworkIdentity player)

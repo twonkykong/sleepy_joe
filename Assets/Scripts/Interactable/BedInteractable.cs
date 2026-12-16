@@ -52,6 +52,7 @@ public class BedInteractable : InteractableObject
 
     public override void ServerInteract(NetworkIdentity player)
     {
+        if (SleepManager.Instance == null || SleepManager.Instance.currentState == SleepState.Dreaming) return;
         if (bedType != SleepManager.Instance.TargetBedType)
         {
             RpcSendError(player);
@@ -68,6 +69,7 @@ public class BedInteractable : InteractableObject
 
         if (occupantNetId == 0)
         {
+            if (SleepManager.Instance.SleepingPlayer != null) return;
             // Ложимся
             if (playerSetup.InBedSync)
             {
@@ -75,8 +77,8 @@ public class BedInteractable : InteractableObject
                 return; 
             }
             occupantNetId = player.netId;
+            playerSetup.SetInBed(true);
             playerSetup.RpcChangeRoomCameraTarget(transform);
-            RpcBurmalda(playerSetup, true);
             RpcShowOccupant(player.netId, playerSetup.IsJoe);
             SleepManager.Instance?.OnPlayerBedChanged(this);
         }
@@ -87,7 +89,7 @@ public class BedInteractable : InteractableObject
                 return;
             occupantNetId = 0;
             playerSetup.RpcChangeRoomCameraTarget(null);
-            RpcBurmalda(playerSetup, false);
+            playerSetup.SetInBed(false);
             RpcShowOccupant(0, false);
             SleepManager.Instance?.OnPlayerBedChanged(this);
         }
@@ -97,12 +99,7 @@ public class BedInteractable : InteractableObject
         }
     }
 
-    [ClientRpc]
-    private void RpcBurmalda(PlayerSetup playerSetup, bool value)
-    {
-        Debug.Log(playerSetup.name);
-        playerSetup.SetInBed(value);
-    }
+
 
     [ClientRpc]
     private void RpcShowOccupant(uint netId, bool isJoe)

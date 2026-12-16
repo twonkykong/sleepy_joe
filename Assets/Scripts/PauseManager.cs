@@ -24,15 +24,17 @@ public class PauseManager : NetworkBehaviour
     
     public void Quit()
     {
-        CustomNetworkManager.singleton.StopClient();
+        if (NetworkServer.active && NetworkClient.active) CustomNetworkManager.singleton.StopHost();
+        else CustomNetworkManager.singleton.StopClient();
     }
 
     public void WakeUp()
     {
-        SleepManager.Instance.EndDream(false);
+        CmdWakeUp();
         pausePanel.SetActive(false);
     }
 
+    [Command] private void CmdWakeUp() { if (SleepManager.Instance != null && SleepManager.Instance.SleepingPlayer == GetComponent<PlayerSetup>()) SleepManager.Instance.EndDream(false); }
     public void Resume()
     {
         foreach (MonoBehaviour monoBeh in disableScripts) monoBeh.enabled = true;

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Mirror;
 
 public class ForestLevel : MonoBehaviour
 {
@@ -7,7 +8,7 @@ public class ForestLevel : MonoBehaviour
 
     private void OnEnable()
     {
-        StartCoroutine(LevelRoutine());
+        if (NetworkServer.active) StartCoroutine(LevelRoutine());
     }
 
     private void OnDisable()

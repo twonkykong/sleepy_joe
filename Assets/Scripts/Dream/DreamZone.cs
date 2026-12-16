@@ -7,10 +7,7 @@ public class DreamZone : MonoBehaviour
     [SerializeField] private Transform spawnPoint;
 
 
-    private void Start()
-    {
-        Invoke("Hide", 0.1f);
-    }
+
 
     public Vector3 SpawnPoint => spawnPoint.position;
 }

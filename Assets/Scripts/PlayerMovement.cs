@@ -34,7 +34,6 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private Rigidbody rb;
     [SerializeField] private PlayerAnimationSync playerAnimationSync;
 
-    [SyncVar]
     public bool IsInRoom = true;
 
     private Animator _currentAnimator;
@@ -73,12 +72,14 @@ public class PlayerMovement : NetworkBehaviour
     {
         if (!isLocalPlayer) return;
 
-        HandleMovement();
-        HandleRotation();
-        HandleJump();
+        jumpRequested |= Input.GetKeyDown(KeyCode.Space);
         UpdateAnimatorValues();
         SendAnimationData();
     }
+
+    private bool jumpRequested;
+    private void FixedUpdate() { if (!isLocalPlayer || rb.isKinematic) return; HandleMovement(); HandleRotation(); HandleJump(); jumpRequested=false; }
+    private void OnDisable() { jumpRequested=false; }
 
     // ---------------- SLIDE API ----------------
 
@@ -235,13 +236,14 @@ public class PlayerMovement : NetworkBehaviour
 
     private void HandleJump()
     {
-        if (Input.GetKeyDown(KeyCode.Space) && _isGrounded)
+        if (jumpRequested && _isGrounded)
         {
             audioPlayer.CMDPlayJump();
             StopAllCoroutines();
             StartCoroutine(FallingTransitionRoutine());
 
             _currentAnimator?.SetTrigger("Jump");
+            playerAnimationSync?.CmdJump();
 
             rb.velocity = new Vector3(
                 rb.velocity.x,
@@ -263,9 +265,11 @@ public class PlayerMovement : NetworkBehaviour
         _currentAnimator.SetBool("IsGrounded", _isGrounded);
     }
 
+    private float nextAnimationSend;
     private void SendAnimationData()
     {
-        if (playerAnimationSync == null) return;
+        if (playerAnimationSync == null || Time.unscaledTime < nextAnimationSend) return;
+        nextAnimationSend = Time.unscaledTime + 0.05f;
 
         playerAnimationSync.CmdSendAnimation(
             _walkValue,

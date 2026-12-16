@@ -7,10 +7,9 @@ public class SceneNetworkSpawner : NetworkBehaviour
 
     public override void OnStartServer()
     {
-        NetworkServer.Spawn(gameObject); // спавним себя, чтобы RPC работали
         foreach (var obj in objectsToSpawn)
         {
-            if (obj != null && !NetworkServer.spawned.ContainsKey(obj.GetComponent<NetworkIdentity>().netId))
+            if (obj != null && obj.TryGetComponent<NetworkIdentity>(out var identity) && identity.netId == 0 && identity.sceneId == 0)
                 NetworkServer.Spawn(obj);
         }
     }

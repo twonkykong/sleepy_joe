@@ -27,6 +27,8 @@ public class PlayerMessageDisplay : NetworkBehaviour
 
     private Tween _tween;
 
+    public void ClearLocal() { _tween?.Kill(); HideAll(); }
+    public void ShowInfoLocal(string text) { if (isLocalPlayer) Show(infoGroup, infoText, text, infoDuration, true); }
     private void HideAll()
     {
         infoGroup.gameObject.SetActive(false);
@@ -38,7 +40,7 @@ public class PlayerMessageDisplay : NetworkBehaviour
     [TargetRpc]
     public void ShowInfo(string text)
     {
-        Show(infoGroup, infoText, text, infoDuration, true);
+        ShowInfoLocal(text);
     }
 
     [TargetRpc]
@@ -70,6 +72,7 @@ public class PlayerMessageDisplay : NetworkBehaviour
 
     private void Show(CanvasGroup group, TMP_Text textComp, string text, float duration, bool autoHide)
     {
+        if (!isLocalPlayer) return;
         HideAll();
 
         group.gameObject.SetActive(true);

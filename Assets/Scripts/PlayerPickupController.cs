@@ -35,6 +35,8 @@ public class PlayerPickupController : NetworkBehaviour
     private PickupInteractable _heldObject;
 
     private bool _isHolding;
+    private PickupInteractable serverHeld;
+    private bool pendingPickup;
     private float _lastCommandTime;
     private int _raycastMask;
 
@@ -56,9 +58,10 @@ public class PlayerPickupController : NetworkBehaviour
 
     private void Update()
     {
-        if (!isLocalPlayer)
-            return;
+        if (!isLocalPlayer) return;
+        if (playerSetup.InDream) { ClearLocalInteraction(); return; }
 
+        if (pendingPickup && Input.GetMouseButtonUp(pickupMouseButton)) CmdDrop();
         if (_isHolding)
         {
             HandleHoldMovement();
@@ -125,7 +128,7 @@ public class PlayerPickupController : NetworkBehaviour
             else
             {
                 interactionUI.HideInteract();
-                interactionUI.HidePickup();
+                if (_currentPickup != null && !_currentPickup.IsHeld) interactionUI.ShowPickup("ЛКМ - поднять"); else interactionUI.HidePickup();
             }
         }
         else
@@ -137,6 +140,7 @@ public class PlayerPickupController : NetworkBehaviour
         }
     }
 
+    public void ClearLocalInteraction() { ClearHover(); interactionUI?.HideAll(); if (_heldObject != null) _heldObject.SetLayerIgnoreRaycast(false); _heldObject=null; _isHolding=false; pendingPickup=false; }
     private void ClearHover()
     {
         _currentPickup?.OnHoverExit();
@@ -151,7 +155,7 @@ public class PlayerPickupController : NetworkBehaviour
         if (!Input.GetMouseButtonDown(pickupMouseButton))
             return;
 
-        if (_currentPickup == null)
+        if (pendingPickup || _currentPickup == null)
             return;
 
         if (_currentPickup.IsHeld)
@@ -166,13 +170,14 @@ public class PlayerPickupController : NetworkBehaviour
         if (distance > pickupDistance)
         {
             audioPlayer.PlayAway();
-            messageDisplay.ShowInfo("Слишком далеко!");
+            messageDisplay.ShowInfoLocal("Слишком далеко!");
             return;
         }
 
         Vector3 targetPos = GetTargetPosition();
         holdPoint.position = targetPos;
 
+        pendingPickup = true;
         CmdRequestPickup(_currentPickup.netIdentity, targetPos);
 
         audioPlayer.PlayUse();
@@ -192,10 +197,10 @@ public class PlayerPickupController : NetworkBehaviour
         );
 
         // PRIORITY 1: DISTANCE
-        if (distance > interactDistance)
+        if (distance > interactDistance && !(_currentInteractable is BedInteractable && playerSetup.InBed))
         {
             audioPlayer.PlayAway();
-            messageDisplay.ShowInfo("Слишком далеко!");
+            messageDisplay.ShowInfoLocal("Слишком далеко!");
             return;
         }
 
@@ -210,7 +215,7 @@ public class PlayerPickupController : NetworkBehaviour
 
             if (wrongRole)
             {
-                messageDisplay.ShowInfo(_currentInteractable.RoleMismatchError);
+                messageDisplay.ShowInfoLocal(_currentInteractable.RoleMismatchError);
                 return;
             }
         }
@@ -276,75 +281,41 @@ public class PlayerPickupController : NetworkBehaviour
     [Command]
     private void CmdRequestPickup(NetworkIdentity itemId, Vector3 grabPosition)
     {
-        if (itemId == null)
-            return;
-
-        PickupInteractable pickup = itemId.GetComponent<PickupInteractable>();
-        if (pickup == null)
-            return;
-
-        float distance = Vector3.Distance(
-            playerCenter.position,
-            pickup.transform.position
-        );
-
-        if (distance > pickupDistance)
-            return;
-
-        if (pickup.ServerTryPickup(netIdentity, grabPosition))
-        {
-            TargetPickupSuccess(connectionToClient, itemId);
-        }
+        if (serverHeld != null || playerSetup.InBed || playerSetup.InDream || itemId == null) { TargetDrop(connectionToClient); return; }
+        var pickup = itemId.GetComponent<PickupInteractable>();
+        if (pickup == null || Vector3.Distance(playerCenter.position,pickup.transform.position)>pickupDistance || !Allowed(pickup)) { TargetDrop(connectionToClient); return; }
+        if (pickup.ServerTryPickup(netIdentity, ClampTargetPosition(grabPosition))) { serverHeld=pickup; TargetPickupSuccess(connectionToClient,itemId); }
+        else TargetDrop(connectionToClient);
     }
-
-    [Command]
-    private void CmdMoveHeld(Vector3 targetPos)
+    private bool Allowed(InteractableObject item) => item.RequiredRole == PlayerRole.Any || (playerSetup.IsJoe ? item.RequiredRole == PlayerRole.Joe : item.RequiredRole == PlayerRole.Lina);
+    [Command(channel=Channels.Unreliable)] private void CmdMoveHeld(Vector3 targetPos)
     {
-        targetPos = ClampTargetPosition(targetPos);
-
-        foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
-        {
-            PickupInteractable pickup =
-                identity.GetComponent<PickupInteractable>();
-
-            if (pickup != null &&
-                pickup.HolderNetId == netIdentity.netId)
-            {
-                pickup.ServerSetTargetPosition(targetPos);
-                return;
-            }
-        }
+        if (serverHeld != null && serverHeld.HolderNetId==netId) serverHeld.ServerSetTargetPosition(ClampTargetPosition(targetPos));
     }
-
-    [Command]
-    private void CmdDrop()
+    [Command] private void CmdDrop() { ServerRelease(); TargetDrop(connectionToClient); }
+    [Server] public void ServerRelease()
     {
-        foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
-        {
-            PickupInteractable pickup =
-                identity.GetComponent<PickupInteractable>();
-
-            if (pickup != null &&
-                pickup.HolderNetId == netIdentity.netId)
-            {
-                pickup.ServerDrop();
-                TargetDrop(connectionToClient);
-                return;
-            }
-        }
+        if(serverHeld != null && serverHeld.HolderNetId==netId) serverHeld.ServerDrop();
+        serverHeld=null;
     }
-
-    [Command]
-    private void CmdInteract(NetworkIdentity itemId)
+    [Command] private void CmdInteract(NetworkIdentity itemId)
     {
-        itemId?.GetComponent<InteractableObject>()
-              ?.ServerInteract(netIdentity);
+        if(itemId == null || playerSetup.InDream) return;
+        var item=itemId.GetComponents<InteractableObject>();
+        foreach(var i in item)
+        {
+            if(i is PickupInteractable || !Allowed(i)) continue;
+            if(Vector3.Distance(playerCenter.position,i.transform.position)>interactDistance && !(i is BedInteractable && playerSetup.InBed)) continue;
+            i.ServerInteract(netIdentity); break;
+        }
     }
 
     [TargetRpc]
     private void TargetPickupSuccess(NetworkConnection target, NetworkIdentity itemId)
     {
-        _heldObject = itemId.GetComponent<PickupInteractable>();
+        pendingPickup = false;
+        if (!Input.GetMouseButton(pickupMouseButton)) { CmdDrop(); return; }
+        _heldObject = itemId != null ? itemId.GetComponent<PickupInteractable>() : null;
 
         if (_heldObject != null)
         {
@@ -366,11 +337,12 @@ public class PlayerPickupController : NetworkBehaviour
 
         _heldObject = null;
         _isHolding = false;
+        pendingPickup = false;
     }
 
     private void OnDisable()
     {
-        if (isLocalPlayer && _isHolding)
+        if (isLocalPlayer && NetworkClient.active && (_isHolding || pendingPickup))
             CmdDrop();
     }
 }

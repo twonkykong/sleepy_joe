@@ -27,12 +27,7 @@ public abstract class InteractableObject : NetworkBehaviour
         if (_outline != null)
             _outline.enabled = false;
     }
-    public override void OnStartServer()
-    {
-        base.OnStartServer();
-        if (!NetworkServer.spawned.ContainsKey(netId))
-            NetworkServer.Spawn(gameObject);
-    }
+
 
     public virtual void OnHoverEnter()
     {
@@ -45,7 +40,7 @@ public abstract class InteractableObject : NetworkBehaviour
     }
 
     /// <summary>
-    /// Вызывается на сервере при взаимодействии с объектом через клавишу E и т.п.
+    /// Г‚Г»Г§Г»ГўГ ГҐГІГ±Гї Г­Г  Г±ГҐГ°ГўГҐГ°ГҐ ГЇГ°ГЁ ГўГ§Г ГЁГ¬Г®Г¤ГҐГ©Г±ГІГўГЁГЁ Г± Г®ГЎГєГҐГЄГІГ®Г¬ Г·ГҐГ°ГҐГ§ ГЄГ«Г ГўГЁГёГі E ГЁ ГІ.ГЇ.
     /// </summary>
     public abstract void ServerInteract(NetworkIdentity player);
 }

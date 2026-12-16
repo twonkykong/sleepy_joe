@@ -1,4 +1,5 @@
 using System.Collections;
+using Mirror;
 using UnityEngine;
 
 public class DreamPlayerHealth : MonoBehaviour
@@ -36,6 +37,7 @@ public class DreamPlayerHealth : MonoBehaviour
 
     public void TakeDamage(int damage, Transform enemy)
     {
+        if (!NetworkServer.active || SleepManager.Instance == null || SleepManager.Instance.SleepingPlayer != GetComponentInParent<PlayerSetup>() || !SleepManager.Instance.IsPlayerDreaming(GetComponentInParent<PlayerSetup>())) return;
         if (_isInvincible)
             return;
 
@@ -52,7 +54,7 @@ public class DreamPlayerHealth : MonoBehaviour
         if (_currentHealth <= 0)
         {
             SleepManager.Instance.EndDream(false);
-            _currentHealth = 2;
+            _currentHealth = maxHealth;
             return;
         }
 

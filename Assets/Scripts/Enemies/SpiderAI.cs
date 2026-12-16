@@ -61,6 +61,7 @@ public class SpiderAI : MonoBehaviour
         if (Time.time >= _nextUpdateTime)
         {
             _nextUpdateTime = Time.time + targetRefreshRate;
+            FindPlayers();
             UpdateTarget();
         }
 
@@ -73,6 +74,7 @@ public class SpiderAI : MonoBehaviour
         }
         else
         {
+            SafeAgentReset();
             IdleRotation();
         }
     }

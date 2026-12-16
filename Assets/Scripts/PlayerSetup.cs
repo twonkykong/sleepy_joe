@@ -1,272 +1,77 @@
-﻿using Mirror;
+using Mirror;
 using UnityEngine;
 
 public class PlayerSetup : NetworkBehaviour
 {
     [SerializeField] private Collider col;
     [SerializeField] private PlayerMessageDisplay playerMessageDisplay;
-
-    [Header("Player Objects")]
     public Transform PlayerTransform;
     [SerializeField] private RoomCamera roomCamera;
-
     [SerializeField] private GameObject[] localObjects;
-
-    [SerializeField] private GameObject roomCameraObject;
-    [SerializeField] private GameObject dreamCamera;
-    [SerializeField] private GameObject canvasObject;
-    [SerializeField] private GameObject playerVisualRoot;
-
-    [Header("Visual Models")]
-    [SerializeField] private GameObject joeObject;
-    [SerializeField] private GameObject linaObject;
-    [SerializeField] private Animator joeAnimator;
-    [SerializeField] private Animator linaAnimator;
-
-    [Header("Ready UI")]
-    [SerializeField] private GameObject readyUIRoot;
-    [SerializeField] private GameObject checkmark;
-
-    [Header("Movement")]
+    [SerializeField] private GameObject roomCameraObject, dreamCamera, canvasObject, playerVisualRoot, joeObject, linaObject;
+    [SerializeField] private Animator joeAnimator, linaAnimator;
+    [SerializeField] private GameObject readyUIRoot, checkmark;
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private PlayerAnimationSync playerAnimationSync;
     [SerializeField] private Rigidbody playerRigidbody;
-
-    [SyncVar(hook = nameof(OnJoeChanged))]
-    public bool IsJoe;
-
-    [SyncVar(hook = nameof(OnReadyChanged))]
-    public bool IsReady;
-
-    [SyncVar(hook = nameof(OnInBedSyncChanged))]
-    public bool InBedSync;
-
+    [SyncVar(hook=nameof(OnJoeChanged))] public bool IsJoe;
+    [SyncVar(hook=nameof(OnReadyChanged))] public bool IsReady;
+    [SyncVar(hook=nameof(OnInBedChanged))] public bool InBedSync;
+    [SyncVar(hook=nameof(OnDreamChanged))] public bool InDream;
     public bool InBed => InBedSync;
-
     [SerializeField] private Vector3 _preBedPosition;
-
     public Animator CurrentAnimator;
-
-    public override void OnStartClient()
-    {
-        if (!isLocalPlayer)
-        {
-            foreach (GameObject obj in localObjects)
-                obj.SetActive(false);
-        }
-        else
-        {
-            CmdLeaveDreamSetupRequest();
-        }
-
-        ApplyVisual();
-    }
-
-    private void OnJoeChanged(bool oldValue, bool newValue)
-    {
-        ApplyVisual();
-
-        CurrentAnimator =
-            newValue
-            ? joeAnimator
-            : linaAnimator;
-    }
-
-    private void OnReadyChanged(bool oldValue, bool newValue)
-    {
-        if (!isLocalPlayer) return;
-        checkmark.SetActive(newValue);
-    }
-
-    private void OnInBedSyncChanged(bool oldValue, bool newValue)
-    {
-        if (newValue)
-        {
-            if (isServer)
-                RpcSavePrebedPosition(PlayerTransform.position);
-            else
-                CmdSavePrebedPosition(PlayerTransform.position);
-        }
-
-        // =========================
-        // FIXED RPC FLOW
-        // =========================
-
-        if (isServer)
-        {
-            if (isLocalPlayer)
-                SleepManager.Instance?.RefreshReadyUI();
-            RpcEnablePlayer(!newValue);
-        }
-        else
-        {
-            CmdRequestUpdateVisuals(newValue);
-            CmdRequestEnablePlayer(!newValue);
-        }
-    }
-
-    [Command(requiresAuthority = false)]
-    private void CmdSavePrebedPosition(Vector3 pos)
-    {
-        RpcSavePrebedPosition(pos);
-    }
-
-    [ClientRpc]
-    private void RpcSavePrebedPosition(Vector3 pos)
-    {
-        _preBedPosition = pos;
-    }
-
-    [ClientRpc]
-    public void RpcTeleportToPreBed()
-    {
-        PlayerTransform.position = _preBedPosition;
-    }
-
-    [ClientRpc]
-    private void RpcUpdateVisuals(bool newValue)
-    {
-    }
-
-    [Command(requiresAuthority =false)]
-    private void CmdRequestUpdateVisuals(bool value)
-    {
-        if (isLocalPlayer)
-            SleepManager.Instance?.RefreshReadyUI();
-    }
-
-    // =========================
-    // NEW FIX
-    // =========================
-
-    [Command(requiresAuthority = false)]
-    private void CmdRequestEnablePlayer(bool value)
-    {
-        RpcEnablePlayer(value);
-    }
-
-    [TargetRpc]
-    public void RpcChangeRoomCameraTarget(Transform target)
-    {
-        roomCamera.Target = target;
-    }
-
+    public override void OnStartServer() { ApplyState(); }
+    public override void OnStartClient() { ApplyVisual(); ApplyState(); }
+    public override void OnStartLocalPlayer() { ApplyState(); OnReadyChanged(false,IsReady); playerMessageDisplay.ClearLocal(); }
+    private void OnJoeChanged(bool a,bool b) { ApplyVisual(); }
+    private void OnReadyChanged(bool a,bool b) { if (isLocalPlayer && checkmark != null) checkmark.SetActive(b); }
+    private void OnInBedChanged(bool a,bool b) { ApplyState(); }
+    private void OnDreamChanged(bool a,bool b) { ApplyState(); if (isLocalPlayer) { playerMessageDisplay.ClearLocal(); GetComponent<PlayerPickupController>()?.ClearLocalInteraction(); } }
     private void ApplyVisual()
     {
-        joeObject.SetActive(IsJoe);
-        linaObject.SetActive(!IsJoe);
-
-        joeAnimator.enabled = IsJoe;
-        linaAnimator.enabled = !IsJoe;
-
-        Animator selected =
-            IsJoe
-            ? joeAnimator
-            : linaAnimator;
-
-        playerMovement?.SetAnimator(selected);
-        playerAnimationSync?.SetAnimator(selected);
+        joeObject.SetActive(IsJoe); linaObject.SetActive(!IsJoe);
+        joeAnimator.enabled=IsJoe; linaAnimator.enabled=!IsJoe;
+        CurrentAnimator=IsJoe ? joeAnimator : linaAnimator;
+        playerMovement.SetAnimator(CurrentAnimator); playerAnimationSync.SetAnimator(CurrentAnimator);
     }
-
-    [ClientRpc]
-    public void EnterDreamSetup()
+    private void ApplyState()
     {
-        playerMovement.IsInRoom = false;
-
-        roomCameraObject.SetActive(false);
-        dreamCamera.SetActive(true);
+        bool active = !InBedSync || InDream;
+        playerVisualRoot.SetActive(active);
+        col.enabled=active;
+        playerRigidbody.isKinematic= !active || !isLocalPlayer;
+        playerMovement.enabled=active && isLocalPlayer;
+        foreach(var obj in localObjects) if(obj != null) obj.SetActive(isLocalPlayer);
+        roomCameraObject.SetActive(isLocalPlayer && !InDream);
+        dreamCamera.SetActive(isLocalPlayer && InDream);
+        playerMovement.IsInRoom=!InDream;
+        if (isLocalPlayer && active) roomCamera.Target=null;
     }
-
-    [ClientRpc]
-    public void RpcLeaveDreamSetup()
+    [Server] public void SetInBed(bool value)
     {
-        playerMovement.IsInRoom = true;
-
-        roomCameraObject.SetActive(true);
-        dreamCamera.SetActive(false);
+        if(value && !InBedSync) { _preBedPosition=PlayerTransform.position; GetComponent<PlayerPickupController>()?.ServerRelease(); }
+        InBedSync=value; ApplyState();
     }
-
-    [Command]
-    private void CmdLeaveDreamSetupRequest()
+    [Server] public void EnterDreamSetup() { InDream=true; ApplyState(); }
+    [Server] public void RpcLeaveDreamSetup() { InDream=false; ApplyState(); }
+    [Server] public void RpcTeleportToPreBed() { RpcTeleportPlayer(_preBedPosition); }
+    [Server] public void RpcTeleportPlayer(Vector3 position)
     {
-        if (NetworkServer.active)
-            RpcLeaveDreamSetup();
+        if (!playerRigidbody.isKinematic) { playerRigidbody.velocity=Vector3.zero; playerRigidbody.angularVelocity=Vector3.zero; }
+        var nt=GetComponentInChildren<NetworkTransformReliable>(true);
+        if(nt != null) nt.ServerTeleport(position,PlayerTransform.rotation);
+        else PlayerTransform.position=position;
     }
-
-    [ClientRpc]
-    public void RpcTeleportPlayer(Vector3 position)
-    {
-        PlayerTransform.position = position;
-        roomCamera.Target = null;
-    }
-
-    [ClientRpc]
-    public void RpcEnablePlayer(bool value)
-    {
-        playerVisualRoot.SetActive(value);
-
-        if (playerRigidbody != null)
-            playerRigidbody.isKinematic = !value;
-
-        col.enabled = value;
-        playerMovement.enabled = value;
-
-        if (value)
-            ApplyVisual();
-    }
-
-    public bool IsDreaming()
-    {
-        return InBedSync &&
-               SleepManager.Instance != null &&
-               SleepManager.Instance.currentState == SleepState.Dreaming;
-    }
-
-    public void SetInBed(bool inBed)
-    {
-        InBedSync = inBed;
-    }
-
-    [Command]
-    private void CmdToggleReady()
-    {
-        SleepManager.Instance.ToggleReady(this);
-    }
-
-    [TargetRpc]
-    public void TargetShowMessage(string msg)
-    {
-        Debug.Log(msg);
-
-        playerMessageDisplay.ShowInfo(msg);
-    }
-
-    // =========================
-    // FIXED
-    // =========================
-
-    [ClientRpc]
-    public void ShowReadyUI(bool value)
-    {
-        readyUIRoot.SetActive(value);
-
-        if (!value)
-            checkmark.SetActive(false);
-    }
-
+    [Server] public void RpcEnablePlayer(bool value) { ApplyState(); }
+    [TargetRpc] public void RpcChangeRoomCameraTarget(Transform target) { if(isLocalPlayer) roomCamera.Target=target; }
+    public bool IsDreaming() => InDream;
+    [Command] private void CmdToggleReady() { if(SleepManager.Instance != null) SleepManager.Instance.ToggleReady(this); }
+    [TargetRpc] public void TargetShowMessage(string msg) { playerMessageDisplay.ShowInfoLocal(msg); }
+    [TargetRpc] public void ShowReadyUI(bool value) { readyUIRoot.SetActive(value); checkmark.SetActive(value && IsReady); }
     private void Update()
     {
-        if (!isLocalPlayer)
-            return;
-
-        if (SleepManager.Instance != null &&
-            SleepManager.Instance.currentState == SleepState.WaitingForReady)
-        {
-            if (Input.GetKeyDown(KeyCode.Return) ||
-                Input.GetKeyDown(KeyCode.KeypadEnter))
-            {
-                CmdToggleReady();
-            }
-        }
+        if(!isLocalPlayer) return;
+        if(SleepManager.Instance != null && SleepManager.Instance.currentState == SleepState.WaitingForReady && (Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))) CmdToggleReady();
     }
 }

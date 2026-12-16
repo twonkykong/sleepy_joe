@@ -13,6 +13,7 @@ public class DreamBridge : MonoBehaviour
     private bool _playerInside;
     private Material _mat;
     private Tween _fadeTween;
+    private bool? visible;
 
     private void Awake()
     {
@@ -56,6 +57,8 @@ public class DreamBridge : MonoBehaviour
         if (_mat == null)
             return;
 
+        if(!instant && visible == state) return;
+        visible=state;
         _fadeTween?.Kill();
 
         Color c = _mat.color;

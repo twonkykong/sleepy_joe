@@ -30,6 +30,7 @@ public class GhostAI : MonoBehaviour
     private bool _globalEnabled;
     private bool _scareEnabled;
     private bool _visible;
+    private bool _dreamActive;
 
     private Vector3 _startPos;
     private Quaternion _startRot;
@@ -63,6 +64,7 @@ public class GhostAI : MonoBehaviour
     {
         FindClosestPlayer();
 
+        if (DreamController.Instance == null) return;
         DreamController.Instance.EnableGhosts += OnEnableGhosts;
         DreamController.Instance.DisableGhosts += OnDisableGhosts;
 
@@ -72,6 +74,11 @@ public class GhostAI : MonoBehaviour
 
     private void Update()
     {
+        var dream = DreamController.Instance;
+        if (dream == null || !dream.DreamStarted) { if (_dreamActive) ResetGhost(); _dreamActive=false; return; }
+        _dreamActive=true;
+        _globalEnabled = dream.TVMode == 0;
+        _scareEnabled = dream.TVMode == 1;
         if (Time.time >= _nextRefreshTime)
         {
             _nextRefreshTime =
@@ -145,7 +152,8 @@ public class GhostAI : MonoBehaviour
         transform.rotation = _startRot;
 
         _visible = false;
-
+        _dreamActive=false;
+        _globalEnabled=false; _scareEnabled=false; _currentPlayer=null;
         _fadeTween?.Kill();
 
         SetAlpha(0f);
@@ -155,38 +163,15 @@ public class GhostAI : MonoBehaviour
 
     private void FindClosestPlayer()
     {
-        GameObject[] players =
-            GameObject.FindGameObjectsWithTag("Player");
-
-        float bestDist = float.MaxValue;
-
-        Transform best = null;
-
-        Vector3 myPos = transform.position;
-
-        foreach (GameObject p in players)
-        {
-            if (p == null)
-                continue;
-
-            float dist =
-                (myPos - p.transform.position).sqrMagnitude;
-
-            if (dist < bestDist)
-            {
-                bestDist = dist;
-                best = p.transform;
-            }
-        }
-
-        _currentPlayer = best;
+        var sleeping=SleepManager.Instance != null ? SleepManager.Instance.SleepingPlayer : null;
+        _currentPlayer=sleeping != null && sleeping.IsDreaming() ? sleeping.PlayerTransform : null;
     }
 
     // ---------------- MOVEMENT ----------------
 
     private void HandleMovement(float dist)
     {
-        if (dist > startMoveDistance)
+        if (dist > startMoveDistance || dist < 0.001f)
             return;
 
         Vector3 dir;

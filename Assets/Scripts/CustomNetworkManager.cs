@@ -1,69 +1,32 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Mirror;
-using System.Collections;
+using System.Linq;
 
 public class CustomNetworkManager : NetworkManager
 {
-    private int _playersCount;
-
-    private int nextSpawn = 0;
-
-    private bool _isJoeTaken;
-
-    // Вызывается при старте хоста
-    public override void OnStartHost()
-    {
-        Debug.Log("Host started");
-    }
-
-    // Вызывается на сервере, когда подключается новый игрок
+    private bool stopping;
+    public override void OnStartServer() { stopping = false; }
+    public override void OnStopServer() { stopping = true; }
     public override void OnServerAddPlayer(NetworkConnectionToClient conn)
     {
-        Vector3 spawnPos = new Vector3(Random.Range(-2f, 2f), 300, Random.Range(-2f, 2f));
-
-        _playersCount++;
-
-        GameObject player = Instantiate(playerPrefab, spawnPos, Quaternion.identity);
-
-        PlayerSetup setup = player.GetComponent<PlayerSetup>();
-
-        if (_playersCount == 1)
-        {
-            _isJoeTaken = Random.Range(0f, 1f) > 0.5f;
-            setup.IsJoe = _isJoeTaken;
-        }
-        else
-        {
-            setup.IsJoe = !_isJoeTaken;
-        }
-
+        var players = NetworkServer.connections.Values.Where(c => c.identity != null).Select(c => c.identity.GetComponent<PlayerSetup>()).Where(p => p != null).ToArray();
+        if (players.Length >= 2) { conn.Disconnect(); return; }
+        var start = GetStartPosition();
+        var player = Instantiate(playerPrefab, start != null ? start.position : new Vector3(Random.Range(-2f,2f),300,Random.Range(-2f,2f)), start != null ? start.rotation : Quaternion.identity);
+        player.GetComponent<PlayerSetup>().IsJoe = players.Length == 0 ? Random.value > .5f : !players[0].IsJoe;
         NetworkServer.AddPlayerForConnection(conn, player);
-
-        if (_playersCount == 2)
-        {
-            Debug.Log("2 players");
-            foreach (PlayerGameStarter playerGameStarter in FindObjectsOfType<PlayerGameStarter>())
-            {
-                Debug.Log(playerGameStarter.name);
-                playerGameStarter.RpcEnableStart();
-            }
-        }
+        if (GameStarter.Instance != null && GameStarter.Instance.Started) { GameStarter.Instance.ServerPlaceRejoining(player.GetComponent<PlayerGameStarter>()); }
+        else foreach (var p in FindObjectsOfType<PlayerGameStarter>()) p.TargetSetCanStart(players.Length == 1);
     }
-
-    public override void OnStartClient()
-    {
-        Debug.Log("Client started");
-    }
-
     public override void OnServerDisconnect(NetworkConnectionToClient conn)
     {
+        if (conn.identity != null)
+        {
+            var pickup = conn.identity.GetComponent<PlayerPickupController>();
+            if (pickup != null) pickup.ServerRelease();
+            if (SleepManager.Instance != null) SleepManager.Instance.ServerPlayerLeft(conn.identity.netId);
+        }
         base.OnServerDisconnect(conn);
-        StartCoroutine(StopNextFrame());
-    }
-
-    private IEnumerator StopNextFrame()
-    {
-        yield return null;
-        StopHost();
+        if (!stopping && GameStarter.Instance != null) GameStarter.Instance.ServerPlayerLeft();
     }
 }

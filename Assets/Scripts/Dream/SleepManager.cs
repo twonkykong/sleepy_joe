@@ -13,7 +13,7 @@ public class SleepManager : NetworkBehaviour
 {
     public static SleepManager Instance;
 
-    public BedType TargetBedType;
+    [SyncVar] public BedType TargetBedType;
 
     [SerializeField] private LevelsManager levelsManager;
 
@@ -28,7 +28,7 @@ public class SleepManager : NetworkBehaviour
 
     private readonly SyncList<uint> readyPlayers = new SyncList<uint>();
 
-    public PlayerSetup SleepingPlayer;
+    [SyncVar] public PlayerSetup SleepingPlayer;
 
     private void Awake()
     {
@@ -47,11 +47,7 @@ public class SleepManager : NetworkBehaviour
         //RefreshReadyUI();
     }
 
-    [ClientRpc]
-    private void RpcSetSleepingPlayer(PlayerSetup value)
-    {
-        SleepingPlayer = value;
-    }
+
 
     public void OnPlayerBedChanged(BedInteractable bed)
     {
@@ -65,7 +61,7 @@ public class SleepManager : NetworkBehaviour
             NetworkServer.spawned.TryGetValue(currentBed.occupantNetId, out var id))
         {
             SleepingPlayer = id.GetComponent<PlayerSetup>();
-            RpcSetSleepingPlayer(SleepingPlayer);
+
         }
 
         if (SleepingPlayer != null)
@@ -113,8 +109,10 @@ public class SleepManager : NetworkBehaviour
     [Server]
     private void StartDream()
     {
+        if (SleepingPlayer == null || currentDreamIndex < 0 || currentDreamIndex >= dreamZones.Count) return;
         currentState = SleepState.Dreaming;
 
+        dreamZones[currentDreamIndex].gameObject.SetActive(true);
         RpcEnableDreamZone(true, currentDreamIndex);
 
         dreamController.DreamStarted = true;
@@ -143,11 +141,13 @@ public class SleepManager : NetworkBehaviour
     [Server]
     public void EndDream(bool success)
     {
+        if (currentState != SleepState.Dreaming || SleepingPlayer == null || currentBed == null) return;
         currentState = SleepState.Lobby;
 
         currentBed.SetSleepAnimation(false);
         currentBed.ServerClearOccupant();
 
+        dreamZones[currentDreamIndex].gameObject.SetActive(false);
         RpcEnableDreamZone(false, currentDreamIndex);
 
         if (success)
@@ -163,12 +163,14 @@ public class SleepManager : NetworkBehaviour
         SleepingPlayer.GetComponent<PlayerMessageDisplay>().HideWarning();
         SleepingPlayer.GetComponent<PauseManager>().IsSleeping = false;
         dreamController.DreamStarted = false;
-        dreamController.IsColdOn = false;
+        // Room device settings persist; dream effects are gated by DreamStarted.
 
         SleepingPlayer.RpcTeleportToPreBed();
         SleepingPlayer.RpcLeaveDreamSetup();
 
         SleepingPlayer = null;
+        currentBed = null;
+        foreach (var p in FindObjectsOfType<PlayerSetup>()) p.IsReady = false;
         readyPlayers.Clear();
 
         RefreshReadyUI();
@@ -181,8 +183,16 @@ public class SleepManager : NetworkBehaviour
         dreamZones[index].gameObject.SetActive(value);
     }
 
+    [Server] public void ServerPlayerLeft(uint id)
+    {
+        if (currentState == SleepState.Dreaming) EndDream(false);
+        else if (currentBed != null) { currentBed.ServerClearOccupant(); currentBed = null; }
+        SleepingPlayer = null; currentState = SleepState.Lobby; readyPlayers.Clear();
+        foreach(var p in FindObjectsOfType<PlayerSetup>()) { p.IsReady=false; p.ShowReadyUI(false); }
+    }
     public void RefreshReadyUI()
     {
+        if (!isServer) return;
         var players = FindObjectsOfType<PlayerSetup>();
         foreach (var p in players)
             p.ShowReadyUI(currentState == SleepState.WaitingForReady);

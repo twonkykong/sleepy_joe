@@ -1,48 +1,26 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using TMPro;
 using Mirror;
 
 public class PlayerGameStarter : NetworkBehaviour
 {
     [SerializeField] private Transform playerTransform;
-
     [SerializeField] private GameObject gameStarterPanel;
     [SerializeField] private GameObject readyCheckMark;
-
-    private bool _isReady;
     [SerializeField] private bool _canStart;
-
+    [SyncVar(hook=nameof(OnReady))] public bool Ready;
+    private void OnReady(bool oldValue,bool value) { if (isLocalPlayer) readyCheckMark.SetActive(value); }
+    public override void OnStartLocalPlayer() { gameStarterPanel.SetActive(false); }
     private void Update()
     {
         if (!isLocalPlayer || !_canStart) return;
-
-        if (Input.GetKeyDown(KeyCode.Return))
-        {
-            SetReady();
-        }
+        if (Input.GetKeyDown(KeyCode.Return)) CmdReady(!Ready);
     }
-    
-    private void SetReady()
+    [Command] private void CmdReady(bool ready) { if (GameStarter.Instance != null) GameStarter.Instance.ServerReady(this, ready); }
+    [Server] public void RpcTeleport(Vector3 position)
     {
-        _isReady = !_isReady;
-        readyCheckMark.SetActive(_isReady);
-        GameStarter.Instance.CmdSetPlayerReady(_isReady ? 1 : -1);
+        GetComponent<PlayerSetup>().RpcTeleportPlayer(position);
+        TargetSetCanStart(false);
     }
-
-    [ClientRpc]
-    public void RpcTeleport(Vector3 position)
-    {
-        playerTransform.position = position;
-        gameStarterPanel.SetActive(false);
-        enabled = false;
-    }
-
-    [TargetRpc]
-    public void RpcEnableStart()
-    {
-        _canStart = true;
-        gameStarterPanel.SetActive(true);
-    }
+    [TargetRpc] public void RpcEnableStart() { _canStart = GameStarter.Instance == null || !GameStarter.Instance.Started; gameStarterPanel.SetActive(_canStart); }
+    [TargetRpc] public void TargetSetCanStart(bool value) { _canStart = value; gameStarterPanel.SetActive(value); readyCheckMark.SetActive(false); }
 }

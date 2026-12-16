@@ -8,6 +8,6 @@ public class RemoteInteractable : InteractableObject
     public override void ServerInteract(NetworkIdentity player)
     {
         Debug.Log("REMOTE");
-        tv.currentMode = tv.currentMode == 4 ? 0 : tv.currentMode + 1;
+        tv.SetMode(tv.currentMode == 4 ? 0 : tv.currentMode + 1);
     }
 }

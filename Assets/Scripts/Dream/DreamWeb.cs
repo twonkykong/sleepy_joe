@@ -1,116 +1,30 @@
-using System.Collections;
 using UnityEngine;
 
 public class DreamWeb : MonoBehaviour
 {
-    [Header("Refs")]
     [SerializeField] private Transform webVisual;
-
-    [Header("Settings")]
     [SerializeField] private float blowSpeed = 1.5f;
     [SerializeField] private float restoreSpeed = 1f;
-    [SerializeField] private float minScale = 0.05f;
+    [SerializeField] private float minScale = .05f;
     [SerializeField] private float breakDelay = 2f;
-
-    private Vector3 _initialScale;
-    private bool _isBlowing;
-    private bool _isBroken;
-    private Coroutine _breakRoutine;
-
-    private void Start()
-    {
-        _initialScale = webVisual.localScale;
-    }
-
+    private Vector3 initialScale;
+    private bool initialized;
+    private float restoreAt;
+    private bool broken;
+    private void Awake() { if (webVisual != null) { initialScale = webVisual.localScale; initialized=true; } }
+    private void OnDisable() { broken=false; restoreAt=0; if(initialized) webVisual.localScale=initialScale; }
     private void Update()
     {
-        if (_isBroken)
-            return;
-
-        bool shouldBlow =
-            IsPlayerInside() &&
-            DreamController.Instance != null &&
-            DreamController.Instance.IsFanOn;
-
-        if (shouldBlow)
+        if (!initialized || DreamController.Instance == null) return;
+        bool blowing = DreamController.Instance.DreamStarted && DreamController.Instance.IsFanOn;
+        if (broken)
         {
-            StopCoroutineIfNeeded();
-            _isBlowing = true;
-
-            BlowWeb();
+            if (Time.time < restoreAt || blowing) return;
+            broken=false;
         }
-        else
-        {
-            _isBlowing = false;
-
-            RestoreWeb();
-        }
-    }
-
-    private void BlowWeb()
-    {
-        Vector3 targetScale = new Vector3(
-            _initialScale.x,
-            _initialScale.y,
-            Mathf.Lerp(webVisual.localScale.z, minScale, Time.deltaTime * blowSpeed)
-        );
-
-        webVisual.localScale = targetScale;
-
-        if (webVisual.localScale.z <= minScale + 0.01f)
-        {
-            if (_breakRoutine == null)
-                _breakRoutine = StartCoroutine(BreakRoutine());
-        }
-    }
-
-    private void RestoreWeb()
-    {
-        if (_breakRoutine != null || _isBroken)
-            return;
-
-        Vector3 targetScale = Vector3.Lerp(
-            webVisual.localScale,
-            _initialScale,
-            Time.deltaTime * restoreSpeed
-        );
-
-        webVisual.localScale = targetScale;
-    }
-
-    private IEnumerator BreakRoutine()
-    {
-        _isBroken = true;
-
-        yield return new WaitForSeconds(breakDelay);
-
-        // восстановление
-        webVisual.localScale = _initialScale;
-
-        _isBroken = false;
-        _breakRoutine = null;
-    }
-
-    private bool IsPlayerInside()
-    {
-        // упрощЄнно Ч если ты уже используешь OnTriggerStay
-        return true;
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            StopCoroutineIfNeeded();
-        }
-    }
-
-    private void StopCoroutineIfNeeded()
-    {
-        if (_breakRoutine != null)
-        {
-            StopCoroutine(_breakRoutine);
-            _breakRoutine = null;
-        }
+        var scale=webVisual.localScale;
+        scale.z=Mathf.MoveTowards(scale.z,blowing ? minScale : initialScale.z,Time.deltaTime*(blowing ? blowSpeed : restoreSpeed));
+        webVisual.localScale=scale;
+        if(blowing && Mathf.Abs(scale.z-minScale)<.001f) { broken=true; restoreAt=Time.time+breakDelay; }
     }
 }
