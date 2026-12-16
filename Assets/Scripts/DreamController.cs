@@ -37,8 +37,8 @@ public class DreamController : NetworkBehaviour
         }
         if(lastTV != TVMode || wasDreaming != DreamStarted)
         {
-            if(DreamStarted && TVMode==0) EnableGhosts?.Invoke(); else DisableGhosts?.Invoke();
-            if(DreamStarted && TVMode==1) EnableScaringGhosts?.Invoke(); else DisableScaringGhosts?.Invoke();
+            if(DreamStarted && TVMode==1) EnableGhosts?.Invoke(); else DisableGhosts?.Invoke();
+            if(DreamStarted && TVMode==2) EnableScaringGhosts?.Invoke(); else DisableScaringGhosts?.Invoke();
         }
         lastCold=IsColdOn; lastTV=TVMode; wasDreaming=DreamStarted;
     }
@@ -47,7 +47,7 @@ public class DreamController : NetworkBehaviour
     {
         if(!DreamStarted) { wakeUpRisk=0; return; }
         // Existing Inspector values were tuned per physics step at 50 Hz.
-        float delta=-riskReducingDelta+(IsLightOn?lightRiskDelta:0)+(IsColdOn?coldRiskDelta:0)+(IsFanOn?fanRishDelta:0);
+        float delta=-riskReducingDelta+(IsLightOn?lightRiskDelta:0)+(IsColdOn && (StoryCampaign.Instance==null || !StoryCampaign.Instance.Maze)?coldRiskDelta:0)+(IsFanOn?fanRishDelta:0);
         wakeUpRisk=Mathf.Clamp01(wakeUpRisk+delta*Time.fixedDeltaTime*50f);
         if(wakeUpRisk>=1f) { wakeUpRisk=0; sleepManager.EndDream(false); }
     }

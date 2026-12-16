@@ -77,8 +77,8 @@ public class GhostAI : MonoBehaviour
         var dream = DreamController.Instance;
         if (dream == null || !dream.DreamStarted) { if (_dreamActive) ResetGhost(); _dreamActive=false; return; }
         _dreamActive=true;
-        _globalEnabled = dream.TVMode == 0;
-        _scareEnabled = dream.TVMode == 1;
+        _globalEnabled = dream.TVMode == 1;
+        _scareEnabled = dream.TVMode == 2;
         if (Time.time >= _nextRefreshTime)
         {
             _nextRefreshTime =

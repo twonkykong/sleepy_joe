@@ -27,15 +27,22 @@ public class SpiderAI : MonoBehaviour
     private bool _active;
 
     private Tween _breatheTween;
+    private float stillTime, warningTime;
+    private Vector3 previousPosition;
+    private AudioSource footsteps;
+    private bool warned;
+    private bool chasing;
 
     private void Awake()
     {
         _forwardOffset = Quaternion.Euler(forwardOffsetEuler);
+        footsteps=gameObject.AddComponent<AudioSource>();footsteps.spatialBlend=1;footsteps.minDistance=2;footsteps.maxDistance=18;footsteps.loop=true;footsteps.playOnAwake=false;
+        int n=22050;float[] samples=new float[n];var rng=new System.Random(5);for(int i=0;i<n;i++){float t=i/(float)n;float pulse=Mathf.Exp(-((t*8)%1)*22);samples[i]=((float)rng.NextDouble()*2-1)*pulse*.18f;}var clip=AudioClip.Create("Spider steps",n,1,22050,false);clip.SetData(samples,0);footsteps.clip=clip;
     }
 
     private void OnEnable()
     {
-        _active = true;
+        _active = true;warned=false;chasing=false;stillTime=0;warningTime=0;
 
         FindPlayers();
 
@@ -46,7 +53,7 @@ public class SpiderAI : MonoBehaviour
 
     private void OnDisable()
     {
-        _active = false;
+        _active = false;if(footsteps!=null)footsteps.Stop();
 
         StopIdleAnimation();
 
@@ -67,6 +74,11 @@ public class SpiderAI : MonoBehaviour
 
         if (_currentTarget != null)
         {
+            float speed=Vector3.Distance(previousPosition,_currentTarget.position)/Mathf.Max(Time.deltaTime,.001f);previousPosition=_currentTarget.position;
+            if(!warned){warned=true;warningTime=Time.time+2.5f;if(footsteps!=null)footsteps.Play();}
+            stillTime=speed<.15f?stillTime+Time.deltaTime:0;
+            if(Time.time>=warningTime&&(speed>3f||stillTime>4f))chasing=true;
+            if(!chasing){SafeAgentReset();return;}
             if (SafeAgentReady())
                 agent.SetDestination(_currentTarget.position);
 
@@ -75,6 +87,7 @@ public class SpiderAI : MonoBehaviour
         else
         {
             SafeAgentReset();
+            chasing=false;warned=false;stillTime=0;if(footsteps!=null)footsteps.Stop();
             IdleRotation();
         }
     }
@@ -83,12 +96,8 @@ public class SpiderAI : MonoBehaviour
 
     private void FindPlayers()
     {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-
-        _targets = new Transform[players.Length];
-
-        for (int i = 0; i < players.Length; i++)
-            _targets[i] = players[i].transform;
+        var p=SleepManager.Instance!=null?SleepManager.Instance.SleepingPlayer:null;
+        _targets=p!=null&&p.InDream&&!p.IsJoe?new[]{p.PlayerTransform}:new Transform[0];
     }
 
     private void UpdateTarget()

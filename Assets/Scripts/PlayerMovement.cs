@@ -78,6 +78,8 @@ public class PlayerMovement : NetworkBehaviour
     }
 
     private bool jumpRequested;
+    private float webSlowUntil;
+    public void ApplyWebSlow(){webSlowUntil=Time.time+.2f;}
     private void FixedUpdate() { if (!isLocalPlayer || rb.isKinematic) return; HandleMovement(); HandleRotation(); HandleJump(); jumpRequested=false; }
     private void OnDisable() { jumpRequested=false; }
 
@@ -106,7 +108,7 @@ public class PlayerMovement : NetworkBehaviour
             Input.GetAxisRaw("Vertical")
         );
 
-        float currentMoveSpeed = moveSpeed;
+        float currentMoveSpeed = moveSpeed * (Time.time<webSlowUntil ? .16f : 1f);
 
         if (Input.GetKey(KeyCode.LeftShift))
         {
