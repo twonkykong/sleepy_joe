@@ -110,9 +110,7 @@ public class SleepManager : NetworkBehaviour
     private void StartDream()
     {
         if (SleepingPlayer == null || currentDreamIndex < 0 || currentDreamIndex >= dreamZones.Count) return;
-        if (StoryCampaign.Instance != null && !StoryCampaign.Instance.CanStart(currentDreamIndex,SleepingPlayer)) { SleepingPlayer.TargetShowMessage("Этот сон предназначен для другого героя."); readyPlayers.Clear(); foreach(var p in FindObjectsOfType<PlayerSetup>()) p.IsReady=false; return; }
         currentState = SleepState.Dreaming;
-        if (StoryCampaign.Instance != null) StoryCampaign.Instance.Begin(currentDreamIndex);
 
         dreamZones[currentDreamIndex].gameObject.SetActive(true);
         RpcEnableDreamZone(true, currentDreamIndex);
@@ -144,8 +142,6 @@ public class SleepManager : NetworkBehaviour
     public void EndDream(bool success)
     {
         if (currentState != SleepState.Dreaming || SleepingPlayer == null || currentBed == null) return;
-        if (success && StoryCampaign.Instance != null && !StoryCampaign.Instance.CanWin(currentDreamIndex)) return;
-        if (StoryCampaign.Instance != null) StoryCampaign.Instance.Finish(success);
         currentState = SleepState.Lobby;
 
         currentBed.SetSleepAnimation(false);

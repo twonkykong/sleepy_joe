@@ -53,7 +53,6 @@ public class BedInteractable : InteractableObject
     public override void ServerInteract(NetworkIdentity player)
     {
         if (SleepManager.Instance == null || SleepManager.Instance.currentState == SleepState.Dreaming) return;
-        if (SleepManager.Instance.currentDreamIndex >= 2) { player.GetComponent<PlayerSetup>()?.TargetShowMessage(StoryCampaign.Instance != null && StoryCampaign.Instance.pianoFixed ? "Ночь 3 разблокирована, уровень ещё не создан." : "Сначала почините пианино."); return; }
         if (bedType != SleepManager.Instance.TargetBedType)
         {
             RpcSendError(player);

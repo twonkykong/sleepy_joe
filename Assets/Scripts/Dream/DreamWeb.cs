@@ -13,16 +13,10 @@ public class DreamWeb : MonoBehaviour
     private bool broken;
     private void Awake() { if (webVisual != null) { initialScale = webVisual.localScale; initialized=true; } }
     private void OnDisable() { broken=false; restoreAt=0; if(initialized) webVisual.localScale=initialScale; }
-    private void OnTriggerStay(Collider other)
-    {
-        var p=other.GetComponentInParent<PlayerSetup>();
-        if(p==null || !p.isLocalPlayer || !p.InDream || (StoryCampaign.Instance!=null && StoryCampaign.Instance.Airflow) || broken)return;
-        p.GetComponentInChildren<PlayerMovement>(true)?.ApplyWebSlow();
-    }
     private void Update()
     {
         if (!initialized || DreamController.Instance == null) return;
-        bool blowing = DreamController.Instance.DreamStarted && (StoryCampaign.Instance != null ? StoryCampaign.Instance.Airflow : DreamController.Instance.IsFanOn);
+        bool blowing = DreamController.Instance.DreamStarted && DreamController.Instance.IsFanOn;
         if (broken)
         {
             if (Time.time < restoreAt || blowing) return;

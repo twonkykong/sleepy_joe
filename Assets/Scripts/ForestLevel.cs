@@ -8,7 +8,7 @@ public class ForestLevel : MonoBehaviour
 
     private void OnEnable()
     {
-        // StoryCampaign controls completion through the gate.
+        if (NetworkServer.active) StartCoroutine(LevelRoutine());
     }
 
     private void OnDisable()
@@ -19,6 +19,6 @@ public class ForestLevel : MonoBehaviour
     private IEnumerator LevelRoutine()
     {
         yield return new WaitForSeconds(completionTimer);
-        if (StoryCampaign.Instance == null) SleepManager.Instance.EndDream(true);
+        SleepManager.Instance.EndDream(true);
     }
 }

@@ -2248,7 +2248,6 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 910000000000000011}
   - component: {fileID: 123590125}
   - component: {fileID: 123590127}
   - component: {fileID: 123590126}
@@ -29443,23 +29442,3 @@ SceneRoots:
   - {fileID: 91505731}
   - {fileID: 1377405581}
   - {fileID: 701763040}
-
---- !u!114 &910000000000000011
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 123590124}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09f0c942d5c34ddc9e8ca412b6992a3e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0
-  sleep: {fileID: 123590127}
-  maze: {fileID: 779976487}
-  forest: {fileID: 1314378510}
-  roomOrigin: {fileID: 1401905589}
