@@ -140,6 +140,12 @@ public class PlayerPickupController : NetworkBehaviour
         }
     }
 
+    public void CancelForMenu()
+    {
+        if (isLocalPlayer && (_isHolding || pendingPickup)) CmdDrop();
+        ClearLocalInteraction();
+    }
+
     public void ClearLocalInteraction() { ClearHover(); interactionUI?.HideAll(); if (_heldObject != null) _heldObject.SetLayerIgnoreRaycast(false); _heldObject=null; _isHolding=false; pendingPickup=false; }
     private void ClearHover()
     {
@@ -314,7 +320,7 @@ public class PlayerPickupController : NetworkBehaviour
     private void TargetPickupSuccess(NetworkConnection target, NetworkIdentity itemId)
     {
         pendingPickup = false;
-        if (!Input.GetMouseButton(pickupMouseButton)) { CmdDrop(); return; }
+        if (GetComponent<PauseManager>().IsOpen || !Input.GetMouseButton(pickupMouseButton)) { CmdDrop(); return; }
         _heldObject = itemId != null ? itemId.GetComponent<PickupInteractable>() : null;
 
         if (_heldObject != null)

@@ -9,10 +9,10 @@ public class PlayerGameStarter : NetworkBehaviour
     [SerializeField] private bool _canStart;
     [SyncVar(hook=nameof(OnReady))] public bool Ready;
     private void OnReady(bool oldValue,bool value) { if (isLocalPlayer) readyCheckMark.SetActive(value); }
-    public override void OnStartLocalPlayer() { gameStarterPanel.SetActive(false); }
+    public override void OnStartLocalPlayer() { gameStarterPanel.SetActive(_canStart); }
     private void Update()
     {
-        if (!isLocalPlayer || !_canStart) return;
+        if (!isLocalPlayer || !_canStart || GetComponent<PauseManager>().IsOpen) return;
         if (Input.GetKeyDown(KeyCode.Return)) CmdReady(!Ready);
     }
     [Command] private void CmdReady(bool ready) { if (GameStarter.Instance != null) GameStarter.Instance.ServerReady(this, ready); }

@@ -18,6 +18,7 @@ public class PlayerSetup : NetworkBehaviour
     [SyncVar(hook=nameof(OnReadyChanged))] public bool IsReady;
     [SyncVar(hook=nameof(OnInBedChanged))] public bool InBedSync;
     [SyncVar(hook=nameof(OnDreamChanged))] public bool InDream;
+    [SyncVar] public string Nickname;
     public bool InBed => InBedSync;
     [SerializeField] private Vector3 _preBedPosition;
     public Animator CurrentAnimator;
@@ -27,7 +28,7 @@ public class PlayerSetup : NetworkBehaviour
     private void OnJoeChanged(bool a,bool b) { ApplyVisual(); }
     private void OnReadyChanged(bool a,bool b) { if (isLocalPlayer && checkmark != null) checkmark.SetActive(b); }
     private void OnInBedChanged(bool a,bool b) { ApplyState(); }
-    private void OnDreamChanged(bool a,bool b) { ApplyState(); if (isLocalPlayer) { playerMessageDisplay.ClearLocal(); GetComponent<PlayerPickupController>()?.ClearLocalInteraction(); } }
+    private void OnDreamChanged(bool a,bool b) { ApplyState(); if (isLocalPlayer) { if (b && !a) {PlayerPrefs.SetInt("sj.slept",PlayerPrefs.GetInt("sj.slept")+1);PlayerPrefs.Save();} playerMessageDisplay.ClearLocal(); GetComponent<PlayerPickupController>()?.ClearLocalInteraction(); } }
     private void ApplyVisual()
     {
         joeObject.SetActive(IsJoe); linaObject.SetActive(!IsJoe);

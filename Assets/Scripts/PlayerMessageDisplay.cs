@@ -27,6 +27,25 @@ public class PlayerMessageDisplay : NetworkBehaviour
 
     private Tween _tween;
     private Coroutine pending;
+    private bool inDream;
+    private float thoughtAt;
+
+    private void Update()
+    {
+        if (!isLocalPlayer) return;
+        bool dreaming = GetComponent<PlayerSetup>().InDream;
+        if (dreaming && !inDream) thoughtAt = Time.unscaledTime + 7f;
+        inDream = dreaming;
+        if (!dreaming || thoughtAt <= 0 || Time.unscaledTime < thoughtAt) return;
+        if (!DreamController.Instance || DreamController.Instance.IsLightOn || !NightJournal.Hints)
+        {
+            thoughtAt=0;
+            return;
+        }
+        if (GetComponent<PauseManager>().IsOpen || infoGroup.gameObject.activeSelf || fullScreenGroup.gameObject.activeSelf) return;
+        thoughtAt=0;
+        ShowInfoLocal("Ужас, как темно…");
+    }
     public void QueueNotice(string message)
     {
         if (pending != null) StopCoroutine(pending);

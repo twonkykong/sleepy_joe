@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: 825010d2c5fab76061fd83a4cb8b4b0f
+TextureImporter:
+  internalIDToNameTable: []
+  serializedVersion: 12
+  mipmaps:
+    enableMipMap: 0
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  spriteMode: 1
+  spritePixelsToUnits: 100
+  spritePivot: {x: 0.5, y: 0.5}
+  alphaIsTransparency: 1
+  textureType: 8
+  textureCompression: 0
+  maxTextureSize: 1024

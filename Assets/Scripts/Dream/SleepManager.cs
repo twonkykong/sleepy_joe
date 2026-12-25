@@ -42,6 +42,11 @@ public class SleepManager : NetworkBehaviour
         currentState = SleepState.Lobby;
         readyPlayers.Clear();
         SleepingPlayer = null;
+        if (NightJournal.Active != null)
+        {
+            currentDreamIndex = Mathf.Clamp(NightJournal.Active.completed, 0, dreamZones.Count);
+            TargetBedType = currentDreamIndex == 0 ? BedType.Bed : BedType.Sofa;
+        }
     }
 
     public override void OnStartClient()
@@ -159,6 +164,7 @@ public class SleepManager : NetworkBehaviour
         {
             currentDreamIndex++;
             levelsManager.LevelCompleted();
+            NightJournal.Complete(currentDreamIndex);
         }
         else
         {
@@ -188,6 +194,7 @@ public class SleepManager : NetworkBehaviour
     {
         var local = NetworkClient.localPlayer;
         if (local == null) return;
+        if (success) { PlayerPrefs.SetInt("sj.won",1); PlayerPrefs.Save(); }
         var text = success ? $"Ночь {night} позади" :
             local.netId == sleeper ? "Вы проснулись" : joe ? "Джо проснулся" : "Лина проснулась";
         local.GetComponent<PlayerMessageDisplay>().QueueNotice(text);

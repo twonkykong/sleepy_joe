@@ -55,8 +55,8 @@ public class PauseManager : NetworkBehaviour
     {
         if (!isLocalPlayer || IsOpen) return;
         GetComponent<PlayerMessageDisplay>()?.ClearLocal();
-        GetComponent<PlayerPickupController>()?.ClearLocalInteraction();
-        foreach (MonoBehaviour monoBeh in disableScripts) monoBeh.enabled = false;
+        GetComponent<PlayerPickupController>()?.CancelForMenu();
+        foreach (MonoBehaviour monoBeh in disableScripts) if (monoBeh != null) monoBeh.enabled = false;
         pausePanel.SetActive(true);
     }
 }
