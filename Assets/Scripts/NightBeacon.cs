@@ -12,6 +12,11 @@ public sealed class NightBeacon : IDisposable
     const int Port = 48732;
     const string Request = "SleepyJoe/1?";
     const string Prefix = "SleepyJoe/1!";
+    const string SessionRequest = "SleepyJoe/2?";
+    const string SessionPrefix = "SleepyJoe/2!";
+    readonly string session = Guid.NewGuid().ToString("N");
+    readonly Dictionary<string,string> addresses = new Dictionary<string,string>();
+    readonly HashSet<string> identified = new HashSet<string>();
     readonly bool host;
     UdpClient socket;
     float next;
@@ -33,9 +38,13 @@ public sealed class NightBeacon : IDisposable
     public void Search()
     {
         Rooms.Clear();
+        addresses.Clear();
+        identified.Clear();
         if (socket == null || host) return;
+        // Keep discovery compatible with hosts using the original protocol.
+        Send(SessionRequest, new IPEndPoint(IPAddress.Broadcast, Port));
+        Send(SessionRequest, new IPEndPoint(IPAddress.Loopback, Port));
         Send(Request, new IPEndPoint(IPAddress.Broadcast, Port));
-        Send(Request, new IPEndPoint(IPAddress.Loopback, Port));
     }
 
     void Send(string value, IPEndPoint address)
@@ -60,20 +69,59 @@ public sealed class NightBeacon : IDisposable
                 string msg = Encoding.UTF8.GetString(data);
                 if (host)
                 {
-                    if (msg == Request && NetworkServer.active && NightJournal.Active?.visible == true)
-                        Send(Prefix + NetworkServer.connections.Count + "  " + NightJournal.Active.title, peer);
+                    if ((msg == Request || msg == SessionRequest) && NetworkServer.active && NightJournal.Active?.visible == true)
+                    {
+                        string header = msg == SessionRequest ? SessionPrefix + session : Prefix;
+                        Send(header + NetworkServer.connections.Count + "  " + NightJournal.Active.title, peer);
+                    }
                 }
-                else if (msg.StartsWith(Prefix, StringComparison.Ordinal) && Rooms.Count < 32)
-                {
-                    string value = msg.Substring(Prefix.Length);
-                    if (value.Length < 4 || value.Length > 32 || value.Contains("\n")) continue;
-                    Rooms[peer.Address.ToString()] = value.Substring(3) + "    " + value[0] + "/2";
-                    changed = true;
-                }
+                else if (peer.Port == Port) changed |= Record(msg, peer.Address);
             }
         }
         catch (SocketException) { }
         return changed;
+    }
+
+    bool Record(string msg, IPAddress peer)
+    {
+        string address = peer.ToString();
+        string id = null;
+        string value;
+        if (msg.StartsWith(SessionPrefix, StringComparison.Ordinal))
+        {
+            if (msg.Length < SessionPrefix.Length + 36) return false;
+            id = msg.Substring(SessionPrefix.Length, 32);
+            if (!Guid.TryParseExact(id, "N", out _)) return false;
+            value = msg.Substring(SessionPrefix.Length + 32);
+        }
+        else if (msg.StartsWith(Prefix, StringComparison.Ordinal) && !identified.Contains(address))
+            value = msg.Substring(Prefix.Length);
+        else return false;
+
+        if (value.Length < 4 || value.Length > 32 || value.Contains("\n")) return false;
+        string caption = value.Substring(3) + "    " + value[0] + "/2";
+        bool changed = false;
+        if (id != null && addresses.TryGetValue(id, out var previous) && previous != address)
+        {
+            // One host may answer through loopback, Ethernet and Wi-Fi.
+            if (IPAddress.IsLoopback(peer))
+                changed = Rooms.Remove(previous);
+            else
+            {
+                if (identified.Count < 128) identified.Add(address);
+                changed = Rooms.Remove(address);
+                address = previous;
+            }
+        }
+        if (Rooms.Count >= 32 && !Rooms.ContainsKey(address)) return changed;
+        if (id != null)
+        {
+            identified.Add(address);
+            addresses[id] = address;
+        }
+        if (Rooms.TryGetValue(address, out var old) && old == caption) return changed;
+        Rooms[address] = caption;
+        return true;
     }
 
     public void Dispose() { socket?.Close(); socket = null; }

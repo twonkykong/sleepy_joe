@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3847518270611186673
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dba3f6028a64bf4a9e9ea630befb51b, type: 3}
+  m_Name: Dream Mist
+  m_EditorClassIdentifier: 
+  active: 1
+  enabled:
+    overrideState: 1
+    value: 1
+  strength:
+    overrideState: 1
+    value: 0.81
+  mist:
+    overrideState: 1
+    value: {r: 0.38, g: 0.34, b: 0.54, a: 1}
+  shadows:
+    overrideState: 1
+    value: {r: 0.058, g: 0.034, b: 0.115, a: 1}
+  start:
+    overrideState: 1
+    value: 5.1
+  distance:
+    overrideState: 1
+    value: 24
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17,6 +48,7 @@ MonoBehaviour:
   - {fileID: 4081810593828721099}
   - {fileID: 5271659738165392754}
   - {fileID: 9154155995769865958}
+  - {fileID: -3847518270611186673}
 --- !u!114 &4081810593828721099
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -134,16 +166,16 @@ MonoBehaviour:
     value: 0
   saturation:
     overrideState: 1
-    value: -9
+    value: -21
   brightness:
     overrideState: 0
     value: 0
   postExposure:
     overrideState: 1
-    value: 0.87
+    value: 0.8
   contrast:
     overrideState: 1
-    value: -7
+    value: 4
   mixerRedOutRedIn:
     overrideState: 0
     value: 100
@@ -1454,10 +1486,10 @@ MonoBehaviour:
     value: {x: 0.5, y: 0.5}
   intensity:
     overrideState: 1
-    value: 0.19
+    value: 0.32
   smoothness:
     overrideState: 1
-    value: 0.43
+    value: 0.55
   roundness:
     overrideState: 0
     value: 1

@@ -17,6 +17,7 @@ MonoBehaviour:
   - {fileID: 9215868716852922116}
   - {fileID: 2018297971860719436}
   - {fileID: 2049934653050929378}
+  - {fileID: 9149694972310211053}
 --- !u!114 &2018297971860719436
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -91,10 +92,10 @@ MonoBehaviour:
     value: {x: 0.5, y: 0.5}
   intensity:
     overrideState: 1
-    value: 0.19
+    value: 0.32
   smoothness:
     overrideState: 1
-    value: 0.43
+    value: 0.55
   roundness:
     overrideState: 0
     value: 1
@@ -173,16 +174,16 @@ MonoBehaviour:
     value: 0
   saturation:
     overrideState: 1
-    value: -5
+    value: -21
   brightness:
     overrideState: 0
     value: 0
   postExposure:
     overrideState: 1
-    value: 0.94
+    value: 0.74
   contrast:
     overrideState: 1
-    value: -7
+    value: 4
   mixerRedOutRedIn:
     overrideState: 0
     value: 100
@@ -1419,6 +1420,37 @@ MonoBehaviour:
       - 0.5
       - 0.5
       - 0.5
+--- !u!114 &9149694972310211053
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dba3f6028a64bf4a9e9ea630befb51b, type: 3}
+  m_Name: Dream Mist
+  m_EditorClassIdentifier: 
+  active: 1
+  enabled:
+    overrideState: 1
+    value: 1
+  strength:
+    overrideState: 1
+    value: 0.78
+  mist:
+    overrideState: 1
+    value: {r: 0.255, g: 0.415, b: 0.565, a: 1}
+  shadows:
+    overrideState: 1
+    value: {r: 0.023, g: 0.047, b: 0.125, a: 1}
+  start:
+    overrideState: 1
+    value: 5.1
+  distance:
+    overrideState: 1
+    value: 21
 --- !u!114 &9215868716852922116
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1440,7 +1472,7 @@ MonoBehaviour:
     value: 0
   intensity:
     overrideState: 1
-    value: 0.25
+    value: 4
   color:
     overrideState: 0
     value: {r: 0, g: 0, b: 0, a: 1}
@@ -1467,7 +1499,7 @@ MonoBehaviour:
     value: 0
   radius:
     overrideState: 1
-    value: 0.36
+    value: 0.43
   quality:
     overrideState: 1
-    value: 1
+    value: 3
