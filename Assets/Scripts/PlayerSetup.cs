@@ -24,7 +24,7 @@ public class PlayerSetup : NetworkBehaviour
     public Animator CurrentAnimator;
     public override void OnStartServer() { ApplyState(); }
     public override void OnStartClient() { ApplyVisual(); ApplyState(); }
-    public override void OnStartLocalPlayer() { ApplyState(); OnReadyChanged(false,IsReady); playerMessageDisplay.ClearLocal(); }
+    public override void OnStartLocalPlayer() { NightMenu.ApplyFont(canvasObject.transform); ApplyState(); OnReadyChanged(false,IsReady); playerMessageDisplay.ClearLocal(); }
     private void OnJoeChanged(bool a,bool b) { ApplyVisual(); }
     private void OnReadyChanged(bool a,bool b) { if (isLocalPlayer && checkmark != null) checkmark.SetActive(b); }
     private void OnInBedChanged(bool a,bool b) { ApplyState(); }

@@ -35,6 +35,24 @@ public sealed class NightMenu : MonoBehaviour
     NetworkManager Net => NetworkManager.singleton;
     string Yes(bool b) => b ? "Да" : "Нет";
 
+    private static TMP_FontAsset readable;
+    public static void ApplyFont(Transform root)
+    {
+        if (!root) return;
+        if (!readable)
+        {
+            var source = Resources.Load<Font>("SleepySans");
+            if (!source) return;
+            readable = TMP_FontAsset.CreateFontAsset(source);
+            if (!readable) return;
+            readable.TryAddCharacters("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя…—");
+        }
+        foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+            label.font = readable;
+    }
+
+    void Awake() => ApplyFont(transform);
+
     void Start()
     {
         if (cameraRig) initial = cameraRig.localRotation;
