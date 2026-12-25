@@ -20,4 +20,11 @@ public class LightInteractable : InteractableObject
     {
         lightObject.SetActive(value);
     }
+    [Server]
+    public void SwitchOff()
+    {
+        _isLightEnabled = false;
+        dreamController.IsLightOn = false;
+        RpcEnableLight(false);
+    }
 }

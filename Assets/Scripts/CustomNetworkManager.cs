@@ -1,9 +1,59 @@
 using UnityEngine;
 using Mirror;
+using DG.Tweening;
+using UnityEngine.UI;
 using System.Linq;
 
 public class CustomNetworkManager : NetworkManager
 {
+    public Image iris, blackout;
+    Sequence curtain;
+    public bool ChangingScene {get; private set;}
+
+    public override void Start()
+    {
+        base.Start();
+        if(singleton==this && blackout) Reveal();
+    }
+
+    public void FadeToScene(System.Action begin, float duration)
+    {
+        if(ChangingScene)return;
+        if(!blackout){begin();return;}
+        ChangingScene=true;
+        curtain?.Kill();
+        blackout.transform.parent.gameObject.SetActive(true);
+        curtain=DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
+        curtain.Append(iris.DOFade(1,duration*.72f).SetEase(Ease.InSine));
+        curtain.Insert(duration*.28f,blackout.DOFade(1,duration*.72f).SetEase(Ease.InQuad));
+        curtain.AppendInterval(.08f).AppendCallback(()=>begin());
+        // Restore access to cancellation if connection takes longer than the transition.
+        curtain.AppendInterval(1.2f).AppendCallback(()=>{if(ChangingScene) Reveal();});
+    }
+
+    public void Reveal()
+    {
+        if(!blackout)return;
+        ChangingScene=false;
+        curtain?.Kill();
+        blackout.transform.parent.gameObject.SetActive(true);
+        curtain=DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
+        curtain.AppendInterval(.12f).Append(blackout.DOFade(0,.52f));
+        curtain.Join(iris.DOFade(0,.78f)).OnComplete(()=>blackout.transform.parent.gameObject.SetActive(false));
+    }
+
+    public override void OnServerSceneChanged(string sceneName)
+    {
+        base.OnServerSceneChanged(sceneName);
+        if(ChangingScene) Reveal();
+    }
+
+    public override void OnClientSceneChanged()
+    {
+        base.OnClientSceneChanged();
+        if(ChangingScene) Reveal();
+    }
+
     private bool stopping;
     private NightBeacon beacon;
     public override void OnStartServer()

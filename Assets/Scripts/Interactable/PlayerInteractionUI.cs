@@ -16,6 +16,7 @@ public class PlayerInteractionUI : MonoBehaviour
     [SerializeField] private float smooth = 12f;
 
     private Camera _cam;
+    private string lastCaption;
     private Vector3 _interactPos;
     private Vector3 _lastTarget;
     private bool _pickupVisible;
@@ -42,7 +43,11 @@ public class PlayerInteractionUI : MonoBehaviour
     public void ShowInteract(string text, Vector3 worldPos, Vector3 mousePos)
     {
         interactText.gameObject.SetActive(true);
-        interactLabel.text = text;
+        if (lastCaption != text)
+        {
+            lastCaption = text;
+            interactLabel.text = text != null && text.StartsWith("[E] ",System.StringComparison.Ordinal) ? text.Substring(4) : text;
+        }
 
         Vector3 screenWorld = _cam.WorldToScreenPoint(worldPos);
         Vector3 targetPos = Vector3.Lerp(screenWorld, mousePos, screenLerp);
@@ -66,7 +71,10 @@ public class PlayerInteractionUI : MonoBehaviour
             Time.deltaTime * smooth
         );
 
-        interactText.position = _interactPos;
+        var bounds = Screen.safeArea;
+        Vector2 half = interactText.rect.size * (.5f * interactText.lossyScale.x);
+        interactText.position = new Vector3(Mathf.Clamp(_interactPos.x,bounds.xMin+half.x,bounds.xMax-half.x),
+            Mathf.Clamp(_interactPos.y,bounds.yMin+half.y,bounds.yMax-half.y),0);
     }
 
     public void HideInteract()

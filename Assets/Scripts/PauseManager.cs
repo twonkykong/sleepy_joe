@@ -24,8 +24,11 @@ public class PauseManager : NetworkBehaviour
     
     public void Quit()
     {
-        if (NetworkServer.active && NetworkClient.active) CustomNetworkManager.singleton.StopHost();
-        else CustomNetworkManager.singleton.StopClient();
+        var net=(CustomNetworkManager)NetworkManager.singleton;
+        net.FadeToScene(()=>{
+            if (NetworkServer.active && NetworkClient.active) net.StopHost();
+            else net.StopClient();
+        },.55f);
     }
 
     public void WakeUp()
@@ -34,7 +37,12 @@ public class PauseManager : NetworkBehaviour
         CmdWakeUp();
     }
 
-    [Command] private void CmdWakeUp() { if (SleepManager.Instance != null && SleepManager.Instance.SleepingPlayer == GetComponent<PlayerSetup>()) SleepManager.Instance.EndDream(false); }
+    public void SpiderContact()
+    {
+        if(isLocalPlayer && GetComponent<PlayerSetup>().InDream) CmdWakeUp();
+    }
+
+    [Command] private void CmdWakeUp() { if (SleepManager.Instance != null && SleepManager.Instance.IsPlayerDreaming(GetComponent<PlayerSetup>())) SleepManager.Instance.EndDream(false); }
     public bool IsOpen => pausePanel != null && pausePanel.activeSelf;
 
     private void Update()
@@ -45,8 +53,8 @@ public class PauseManager : NetworkBehaviour
 
     public void Resume()
     {
-        foreach (MonoBehaviour monoBeh in disableScripts)
-            if (monoBeh != null) monoBeh.enabled = true;
+        if (!isLocalPlayer) return;
+        GetComponent<PlayerSetup>().Movement.SetInputBlocked(false);
         pausePanel.SetActive(false);
         GetComponent<PlayerSetup>().RefreshControls();
     }
@@ -56,7 +64,8 @@ public class PauseManager : NetworkBehaviour
         if (!isLocalPlayer || IsOpen) return;
         GetComponent<PlayerMessageDisplay>()?.ClearLocal();
         GetComponent<PlayerPickupController>()?.CancelForMenu();
-        foreach (MonoBehaviour monoBeh in disableScripts) if (monoBeh != null) monoBeh.enabled = false;
+        GetComponent<PlayerSetup>().Movement.SetInputBlocked(true);
+
         pausePanel.SetActive(true);
     }
 }

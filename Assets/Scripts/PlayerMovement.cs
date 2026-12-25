@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using System.Collections;
 using UnityEngine;
 
@@ -72,16 +72,33 @@ public class PlayerMovement : NetworkBehaviour
     {
         if (!isLocalPlayer) return;
 
-        jumpRequested |= Input.GetKeyDown(KeyCode.Space);
+        jumpRequested |= !inputBlocked && Input.GetKeyDown(KeyCode.Space);
         UpdateAnimatorValues();
         SendAnimationData();
     }
 
-    private bool jumpRequested;
+    private bool jumpRequested, inputBlocked;
     private void FixedUpdate() { if (!isLocalPlayer || rb.isKinematic) return; HandleMovement(); HandleRotation(); HandleJump(); jumpRequested=false; }
-    private void OnDisable() { jumpRequested=false; }
+    private void OnDisable() => ClearMotion();
+    private void ClearMotion()
+    {
+        jumpRequested = false;
+        _moveDirection = _smoothedMoveDirection = Vector3.zero;
+        _walkValue = _crouchValue = 0f;
+        StopHorizontal();
+    }
 
-    // ---------------- SLIDE API ----------------
+    private void StopHorizontal()
+    {
+        if (isLocalPlayer && rb != null && !rb.isKinematic)
+            rb.velocity = Vector3.up * rb.velocity.y;
+    }
+
+    public void SetInputBlocked(bool blocked)
+    {
+        inputBlocked = blocked;
+        if (blocked) ClearMotion();
+    }
 
     public void SetSliding(bool state)
     {
@@ -101,14 +118,14 @@ public class PlayerMovement : NetworkBehaviour
 
     private void HandleMovement()
     {
-        Vector2 input = new Vector2(
+        Vector2 input = inputBlocked ? Vector2.zero : new Vector2(
             Input.GetAxisRaw("Horizontal"),
             Input.GetAxisRaw("Vertical")
         );
 
         float currentMoveSpeed = moveSpeed;
 
-        if (Input.GetKey(KeyCode.LeftShift))
+        if (!inputBlocked && Input.GetKey(KeyCode.LeftShift))
         {
             currentMoveSpeed *= crouchMultiplier;
         }
@@ -193,7 +210,7 @@ public class PlayerMovement : NetworkBehaviour
         );
 
         float crouchTarget =
-            Input.GetKey(KeyCode.LeftShift)
+            !inputBlocked && Input.GetKey(KeyCode.LeftShift)
             ? 1f
             : 0f;
 

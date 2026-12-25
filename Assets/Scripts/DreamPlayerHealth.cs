@@ -29,7 +29,7 @@ public class DreamPlayerHealth : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (!collision.collider.CompareTag("Enemy"))
+        if (!collision.collider.CompareTag("Enemy") || collision.collider.GetComponentInParent<SpiderAI>() != null)
             return;
 
         TakeDamage(1, collision.transform);

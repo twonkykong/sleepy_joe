@@ -174,7 +174,10 @@ public class SleepManager : NetworkBehaviour
         SleepingPlayer.GetComponent<PlayerMessageDisplay>().HideWarning();
         SleepingPlayer.GetComponent<PauseManager>().IsSleeping = false;
         dreamController.DreamStarted = false;
-        // Room device settings persist; dream effects are gated by DreamStarted.
+        foreach(var light in FindObjectsOfType<LightInteractable>()) light.SwitchOff();
+        foreach(var fan in FindObjectsOfType<FanInteractable>()) fan.SwitchOff();
+        foreach(var window in FindObjectsOfType<WindowInteractable>()) window.SwitchOff();
+        foreach(var tv in FindObjectsOfType<TVInteractable>()) tv.SetMode(4);
 
         SleepingPlayer.RpcTeleportToPreBed();
         SleepingPlayer.RpcLeaveDreamSetup();

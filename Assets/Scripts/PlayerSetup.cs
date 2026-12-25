@@ -4,6 +4,8 @@ using UnityEngine;
 public class PlayerSetup : NetworkBehaviour
 {
     [SerializeField] private Collider col;
+    public Collider BodyCollider => col;
+    public PlayerMovement Movement => playerMovement;
     [SerializeField] private PlayerMessageDisplay playerMessageDisplay;
     public Transform PlayerTransform;
     [SerializeField] private RoomCamera roomCamera;
@@ -28,7 +30,15 @@ public class PlayerSetup : NetworkBehaviour
     private void OnJoeChanged(bool a,bool b) { ApplyVisual(); }
     private void OnReadyChanged(bool a,bool b) { if (isLocalPlayer && checkmark != null) checkmark.SetActive(b); }
     private void OnInBedChanged(bool a,bool b) { ApplyState(); }
-    private void OnDreamChanged(bool a,bool b) { ApplyState(); if (isLocalPlayer) { if (b && !a) {PlayerPrefs.SetInt("sj.slept",PlayerPrefs.GetInt("sj.slept")+1);PlayerPrefs.Save();} playerMessageDisplay.ClearLocal(); GetComponent<PlayerPickupController>()?.ClearLocalInteraction(); } }
+    private void OnDreamChanged(bool a,bool b) {
+        ApplyVisual();
+        ApplyState();
+        if (isLocalPlayer && !playerRigidbody.isKinematic)
+        {
+            playerRigidbody.velocity = Vector3.zero;
+            playerRigidbody.angularVelocity = Vector3.zero;
+        }
+        if (isLocalPlayer) { if (b && !a) {PlayerPrefs.SetInt("sj.slept",PlayerPrefs.GetInt("sj.slept")+1);PlayerPrefs.Save();} playerMessageDisplay.ClearLocal(); GetComponent<PlayerPickupController>()?.ClearLocalInteraction(); } }
     private void ApplyVisual()
     {
         joeObject.SetActive(IsJoe); linaObject.SetActive(!IsJoe);
@@ -43,7 +53,7 @@ public class PlayerSetup : NetworkBehaviour
         playerVisualRoot.SetActive(active);
         col.enabled=active;
         playerRigidbody.isKinematic= !active || !isLocalPlayer;
-        playerMovement.enabled=active && isLocalPlayer && GetComponent<PauseManager>()?.IsOpen != true;
+        playerMovement.enabled=active && isLocalPlayer;
         foreach(var obj in localObjects) if(obj != null) obj.SetActive(isLocalPlayer);
         roomCameraObject.SetActive(isLocalPlayer && !InDream);
         dreamCamera.SetActive(isLocalPlayer && InDream);
@@ -60,10 +70,33 @@ public class PlayerSetup : NetworkBehaviour
     [Server] public void RpcTeleportToPreBed() { RpcTeleportPlayer(_preBedPosition); }
     [Server] public void RpcTeleportPlayer(Vector3 position)
     {
-        if (!playerRigidbody.isKinematic) { playerRigidbody.velocity=Vector3.zero; playerRigidbody.angularVelocity=Vector3.zero; }
-        var nt=GetComponentInChildren<NetworkTransformReliable>(true);
-        if(nt != null) nt.ServerTeleport(position,PlayerTransform.rotation);
-        else PlayerTransform.position=position;
+        var rotation = PlayerTransform.rotation;
+        ApplyTeleport(position, rotation);
+        RpcApplyTeleport(position, rotation);
+    }
+
+    [ClientRpc]
+    private void RpcApplyTeleport(Vector3 position, Quaternion rotation)
+    {
+        if (!isServer) ApplyTeleport(position, rotation);
+    }
+
+    private void ApplyTeleport(Vector3 position, Quaternion rotation)
+    {
+        // Preserve Reliable delta baselines. ServerTeleport resets them mid-stream.
+        var nt = PlayerTransform.GetComponent<NetworkTransformReliable>();
+        if (nt != null)
+        {
+            nt.serverSnapshots.Clear();
+            nt.clientSnapshots.Clear();
+        }
+        if (!playerRigidbody.isKinematic)
+        {
+            playerRigidbody.velocity = Vector3.zero;
+            playerRigidbody.angularVelocity = Vector3.zero;
+        }
+        PlayerTransform.SetPositionAndRotation(position, rotation);
+        Physics.SyncTransforms();
     }
     [Server] public void RpcEnablePlayer(bool value) { ApplyState(); }
     [TargetRpc] public void RpcChangeRoomCameraTarget(Transform target) { if(isLocalPlayer) roomCamera.Target=target; }

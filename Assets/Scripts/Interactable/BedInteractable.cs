@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using UnityEngine;
 
 public enum BedType
@@ -21,6 +21,15 @@ public class BedInteractable : InteractableObject
     [SerializeField] private GameObject linaBedModel;
     [SerializeField] private GameObject linaMaskObject;
     [SerializeField] private GameObject joeMaskObject;
+
+    private Animator sleepingAnimator;
+
+    private void LateUpdate()
+    {
+        if (sleepingAnimator == null || !sleepingAnimator.isActiveAndEnabled) return;
+        var dream = DreamController.Instance;
+        sleepingAnimator.SetFloat("NightmarePower", dream != null && dream.DreamStarted ? dream.WakeUpRisk : 0f, .12f, Time.deltaTime);
+    }
 
     private void OnOccupantChanged(uint oldValue, uint newValue)
     {
@@ -123,7 +132,12 @@ public class BedInteractable : InteractableObject
             anim = linaBedModel.GetComponent<Animator>();
             linaMaskObject.SetActive(true);
         }
-        if (anim != null) anim.SetBool("Sleep", sleeping);
+        sleepingAnimator = sleeping ? anim : null;
+        if (anim != null)
+        {
+            anim.SetFloat("NightmarePower", 0f);
+            anim.SetBool("Sleep", sleeping);
+        }
     }
 
     [Server]

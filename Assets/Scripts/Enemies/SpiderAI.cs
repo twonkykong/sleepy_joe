@@ -28,13 +28,20 @@ public class SpiderAI : MonoBehaviour
 
     private Tween _breatheTween;
 
+    private SphereCollider attackBody;
+    private bool contactSent;
+    private Vector3 startPosition;
+
     private void Awake()
     {
+        attackBody = GetComponent<SphereCollider>();
+        startPosition = transform.localPosition;
         _forwardOffset = Quaternion.Euler(forwardOffsetEuler);
     }
 
     private void OnEnable()
     {
+        contactSent = false;
         _active = true;
 
         FindPlayers();
@@ -51,6 +58,7 @@ public class SpiderAI : MonoBehaviour
         StopIdleAnimation();
 
         SafeAgentStop();
+        if (!gameObject.activeInHierarchy) transform.localPosition=startPosition;
     }
 
     private void Update()
@@ -80,6 +88,46 @@ public class SpiderAI : MonoBehaviour
     }
 
     // ---------------- TARGETS ----------------
+
+    private void OnCollisionEnter(Collision hit)
+    {
+        TryContact(hit.collider);
+    }
+
+    private void OnTriggerEnter(Collider hit)
+    {
+        TryContact(hit);
+    }
+
+    private void FixedUpdate() => TryContact(null);
+
+    private void TryContact(Collider hit)
+    {
+        if (!_active || contactSent) return;
+        var sleep = SleepManager.Instance;
+        var player = sleep != null ? sleep.SleepingPlayer : null;
+        if (player == null || !player.InDream || !sleep.IsPlayerDreaming(player)) return;
+        if (!Mirror.NetworkServer.active && !player.isLocalPlayer) return;
+
+        if (hit != null)
+        {
+            if (hit.GetComponentInParent<PlayerSetup>() != player) return;
+        }
+        else
+        {
+            // Remote rigidbodies are kinematic. Check contact even without collision callbacks.
+            var body = player.BodyCollider;
+            if (!body || !body.enabled || !attackBody || !attackBody.enabled) return;
+            Vector3 center = transform.TransformPoint(attackBody.center);
+            float reach = attackBody.bounds.extents.x + attackBody.contactOffset + body.contactOffset;
+            if ((body.ClosestPoint(center)-center).sqrMagnitude > reach*reach) return;
+        }
+
+        contactSent = true;
+        // Client spiders simulate independently. Only the sleeper can request their own wake-up.
+        if (Mirror.NetworkServer.active) sleep.EndDream(false);
+        else player.GetComponent<PauseManager>().SpiderContact();
+    }
 
     private void FindPlayers()
     {

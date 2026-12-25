@@ -20,4 +20,11 @@ public class FanInteractable : InteractableObject
     {
         anim.SetBool("IsOn", value);
     }
+    [Server]
+    public void SwitchOff()
+    {
+        _isOn = false;
+        dreamController.IsFanOn = false;
+        SetAnim(false);
+    }
 }

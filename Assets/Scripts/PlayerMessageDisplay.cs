@@ -46,18 +46,25 @@ public class PlayerMessageDisplay : NetworkBehaviour
         thoughtAt=0;
         ShowInfoLocal("Ужас, как темно…");
     }
+    readonly System.Collections.Generic.Queue<string> notices = new System.Collections.Generic.Queue<string>();
     public void QueueNotice(string message)
     {
-        if (pending != null) StopCoroutine(pending);
-        pending = StartCoroutine(AfterStateChange(message));
+        notices.Enqueue(message);
+        if (pending == null) pending=StartCoroutine(AfterStateChange());
     }
 
-    private System.Collections.IEnumerator AfterStateChange(string message)
+    private System.Collections.IEnumerator AfterStateChange()
     {
         yield return null;
         yield return null;
-        pending = null;
-        if (isLocalPlayer && !GetComponent<PauseManager>().IsOpen) ShowInfoLocal(message);
+        var pause=GetComponent<PauseManager>();
+        while (notices.Count>0 && isLocalPlayer)
+        {
+            if (!pause.IsOpen && !infoGroup.gameObject.activeSelf && !fullScreenGroup.gameObject.activeSelf)
+                ShowInfoLocal(notices.Dequeue());
+            yield return null;
+        }
+        pending=null;
     }
 
     private void OnDisable()

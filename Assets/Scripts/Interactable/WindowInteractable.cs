@@ -20,4 +20,11 @@ public class WindowInteractable : InteractableObject
     {
         windowAnim.SetBool("IsOpen", value);
     }
+    [Server]
+    public void SwitchOff()
+    {
+        _isWindowOpened = false;
+        dreamController.IsColdOn = false;
+        OpenWindow(false);
+    }
 }

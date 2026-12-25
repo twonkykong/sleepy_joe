@@ -9,6 +9,7 @@ public class DreamController : NetworkBehaviour
     [SerializeField] private GameObject iceFloorObject;
     [SerializeField] private float riskReducingDelta, lightRiskDelta, coldRiskDelta, fanRishDelta, tvRiskDelta;
     [SyncVar] [SerializeField] private float wakeUpRisk;
+    public float WakeUpRisk => wakeUpRisk;
     [SyncVar] public bool IsLightOn;
     [SyncVar] public bool IsColdOn;
     [SyncVar] public bool IsFanOn;
