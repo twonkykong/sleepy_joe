@@ -43,19 +43,17 @@ public class BedInteractable : InteractableObject
         linaMaskObject.SetActive(false);
     }
 
-    [ClientRpc]
-    private void RpcSendError(NetworkIdentity player)
-    {
-        if (!player.isLocalPlayer) return;
-        player.GetComponent<PlayerMessageDisplay>().ShowInfo("Здесь спать страшно.");
-    }
-
     public override void ServerInteract(NetworkIdentity player)
     {
         if (SleepManager.Instance == null || SleepManager.Instance.currentState == SleepState.Dreaming) return;
+        if (SleepManager.Instance.AllNightsComplete)
+        {
+            player.GetComponent<PlayerSetup>()?.TargetShowMessage("Все ночи пройдены");
+            return;
+        }
         if (bedType != SleepManager.Instance.TargetBedType)
         {
-            RpcSendError(player);
+            player.GetComponent<PlayerSetup>()?.TargetShowMessage("Здесь спать страшно…");
             return;
         }
 

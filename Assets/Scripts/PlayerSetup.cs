@@ -35,13 +35,14 @@ public class PlayerSetup : NetworkBehaviour
         CurrentAnimator=IsJoe ? joeAnimator : linaAnimator;
         playerMovement.SetAnimator(CurrentAnimator); playerAnimationSync.SetAnimator(CurrentAnimator);
     }
+    public void RefreshControls() => ApplyState();
     private void ApplyState()
     {
         bool active = !InBedSync || InDream;
         playerVisualRoot.SetActive(active);
         col.enabled=active;
         playerRigidbody.isKinematic= !active || !isLocalPlayer;
-        playerMovement.enabled=active && isLocalPlayer;
+        playerMovement.enabled=active && isLocalPlayer && GetComponent<PauseManager>()?.IsOpen != true;
         foreach(var obj in localObjects) if(obj != null) obj.SetActive(isLocalPlayer);
         roomCameraObject.SetActive(isLocalPlayer && !InDream);
         dreamCamera.SetActive(isLocalPlayer && InDream);
@@ -71,7 +72,7 @@ public class PlayerSetup : NetworkBehaviour
     [TargetRpc] public void ShowReadyUI(bool value) { readyUIRoot.SetActive(value); checkmark.SetActive(value && IsReady); }
     private void Update()
     {
-        if(!isLocalPlayer) return;
+        if(!isLocalPlayer || GetComponent<PauseManager>().IsOpen) return;
         if(SleepManager.Instance != null && SleepManager.Instance.currentState == SleepState.WaitingForReady && (Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))) CmdToggleReady();
     }
 }

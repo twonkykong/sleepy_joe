@@ -59,7 +59,7 @@ public class PlayerPickupController : NetworkBehaviour
     private void Update()
     {
         if (!isLocalPlayer) return;
-        if (playerSetup.InDream) { ClearLocalInteraction(); return; }
+        if (playerSetup.InDream || GetComponent<PauseManager>().IsOpen) return;
 
         if (pendingPickup && Input.GetMouseButtonUp(pickupMouseButton)) CmdDrop();
         if (_isHolding)
@@ -115,20 +115,20 @@ public class PlayerPickupController : NetworkBehaviour
             if (_currentInteractable != null)
             {
                 interactionUI.ShowInteract(
-                    _currentInteractable.InteractText,
+                    "[E] " + _currentInteractable.InteractText,
                     _currentInteractable.transform.position,
                     Input.mousePosition
                 );
 
                 if (_currentPickup != null && !_currentPickup.IsHeld)
-                    interactionUI.ShowPickup("ЛКМ - поднять");
+                    interactionUI.ShowPickup("[ЛКМ] Удерживать для переноса");
                 else
                     interactionUI.HidePickup();
             }
             else
             {
                 interactionUI.HideInteract();
-                if (_currentPickup != null && !_currentPickup.IsHeld) interactionUI.ShowPickup("ЛКМ - поднять"); else interactionUI.HidePickup();
+                if (_currentPickup != null && !_currentPickup.IsHeld) interactionUI.ShowPickup("[ЛКМ] Удерживать для переноса"); else interactionUI.HidePickup();
             }
         }
         else
@@ -170,7 +170,7 @@ public class PlayerPickupController : NetworkBehaviour
         if (distance > pickupDistance)
         {
             audioPlayer.PlayAway();
-            messageDisplay.ShowInfoLocal("Слишком далеко!");
+            messageDisplay.ShowInfoLocal("Отсюда не дотянуться…");
             return;
         }
 
@@ -200,7 +200,7 @@ public class PlayerPickupController : NetworkBehaviour
         if (distance > interactDistance && !(_currentInteractable is BedInteractable && playerSetup.InBed))
         {
             audioPlayer.PlayAway();
-            messageDisplay.ShowInfoLocal("Слишком далеко!");
+            messageDisplay.ShowInfoLocal("Отсюда не дотянуться…");
             return;
         }
 

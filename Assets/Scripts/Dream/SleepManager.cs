@@ -30,6 +30,8 @@ public class SleepManager : NetworkBehaviour
 
     [SyncVar] public PlayerSetup SleepingPlayer;
 
+    public bool AllNightsComplete => currentDreamIndex >= dreamZones.Count;
+
     private void Awake()
     {
         Instance = this;
@@ -144,6 +146,9 @@ public class SleepManager : NetworkBehaviour
         if (currentState != SleepState.Dreaming || SleepingPlayer == null || currentBed == null) return;
         currentState = SleepState.Lobby;
 
+        uint sleeper = SleepingPlayer.netId;
+        bool joe = SleepingPlayer.IsJoe;
+        int night = currentDreamIndex + 1;
         currentBed.SetSleepAnimation(false);
         currentBed.ServerClearOccupant();
 
@@ -157,7 +162,7 @@ public class SleepManager : NetworkBehaviour
         }
         else
         {
-            SleepingPlayer.GetComponentInChildren<AudioPlayer>().PlayScream();
+            SleepingPlayer.GetComponentInChildren<AudioPlayer>(true)?.PlayScream();
         }
 
         SleepingPlayer.GetComponent<PlayerMessageDisplay>().HideWarning();
@@ -175,6 +180,17 @@ public class SleepManager : NetworkBehaviour
 
         RefreshReadyUI();
         skyboxController.SetSkyToDay();
+        RpcWakeNotice(sleeper, joe, success, night);
+    }
+
+    [ClientRpc]
+    private void RpcWakeNotice(uint sleeper, bool joe, bool success, int night)
+    {
+        var local = NetworkClient.localPlayer;
+        if (local == null) return;
+        var text = success ? $"Ночь {night} позади" :
+            local.netId == sleeper ? "Вы проснулись" : joe ? "Джо проснулся" : "Лина проснулась";
+        local.GetComponent<PlayerMessageDisplay>().QueueNotice(text);
     }
 
     [ClientRpc]

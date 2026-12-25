@@ -26,6 +26,26 @@ public class PlayerMessageDisplay : NetworkBehaviour
     [SerializeField] private float fullScreenDuration = 3f;
 
     private Tween _tween;
+    private Coroutine pending;
+    public void QueueNotice(string message)
+    {
+        if (pending != null) StopCoroutine(pending);
+        pending = StartCoroutine(AfterStateChange(message));
+    }
+
+    private System.Collections.IEnumerator AfterStateChange(string message)
+    {
+        yield return null;
+        yield return null;
+        pending = null;
+        if (isLocalPlayer && !GetComponent<PauseManager>().IsOpen) ShowInfoLocal(message);
+    }
+
+    private void OnDisable()
+    {
+        _tween?.Kill();
+        pending = null;
+    }
 
     public void ClearLocal() { _tween?.Kill(); HideAll(); }
     public void ShowInfoLocal(string text) { if (isLocalPlayer) Show(infoGroup, infoText, text, infoDuration, true); }
@@ -72,29 +92,21 @@ public class PlayerMessageDisplay : NetworkBehaviour
 
     private void Show(CanvasGroup group, TMP_Text textComp, string text, float duration, bool autoHide)
     {
-        if (!isLocalPlayer) return;
+        if (!isLocalPlayer || GetComponent<PauseManager>().IsOpen) return;
+        _tween?.Kill();
         HideAll();
-
         group.gameObject.SetActive(true);
         textComp.text = text;
-
-        _tween?.Kill();
-
         group.alpha = 0f;
-        group.transform.localScale = Vector3.one * 0.85f;
-
-        Sequence seq = DOTween.Sequence();
-
-        seq.Append(group.transform.DOScale(1.05f, 0.3f));
-        seq.Join(group.DOFade(1f, 0.3f));
-        seq.Append(group.transform.DOScale(1f, 0.1f));
-
+        group.transform.localScale = Vector3.one;
+        var seq = DOTween.Sequence().SetUpdate(true);
+        _tween = seq;
+        seq.Append(group.DOFade(1f, 0.16f));
         if (autoHide)
         {
-            _tween = DOVirtual.DelayedCall(duration, () =>
-            {
-                group.gameObject.SetActive(false);
-            });
+            seq.AppendInterval(duration);
+            seq.Append(group.DOFade(0f, 0.18f));
+            seq.OnComplete(() => group.gameObject.SetActive(false));
         }
     }
 }

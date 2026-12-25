@@ -30,20 +30,32 @@ public class PauseManager : NetworkBehaviour
 
     public void WakeUp()
     {
+        Resume();
         CmdWakeUp();
-        pausePanel.SetActive(false);
     }
 
     [Command] private void CmdWakeUp() { if (SleepManager.Instance != null && SleepManager.Instance.SleepingPlayer == GetComponent<PlayerSetup>()) SleepManager.Instance.EndDream(false); }
+    public bool IsOpen => pausePanel != null && pausePanel.activeSelf;
+
+    private void Update()
+    {
+        if (!isLocalPlayer || !Input.GetKeyDown(KeyCode.Escape)) return;
+        if (IsOpen) Resume(); else Pause();
+    }
+
     public void Resume()
     {
-        foreach (MonoBehaviour monoBeh in disableScripts) monoBeh.enabled = true;
+        foreach (MonoBehaviour monoBeh in disableScripts)
+            if (monoBeh != null) monoBeh.enabled = true;
         pausePanel.SetActive(false);
+        GetComponent<PlayerSetup>().RefreshControls();
     }
 
     public void Pause()
     {
-        Debug.Log("PAUSE");
+        if (!isLocalPlayer || IsOpen) return;
+        GetComponent<PlayerMessageDisplay>()?.ClearLocal();
+        GetComponent<PlayerPickupController>()?.ClearLocalInteraction();
         foreach (MonoBehaviour monoBeh in disableScripts) monoBeh.enabled = false;
         pausePanel.SetActive(true);
     }
